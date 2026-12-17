@@ -5,7 +5,7 @@ export default function ProductDetail() {
   const { id } = useParams()
 
   return (
-    <div style={{ paddingTop: '80px', padding: '2rem 4vw', minHeight: '100vh', background: '#d2d2d7' }}>
+    <div style={{ padding: '100px 4vw 2rem', minHeight: '100vh', background: '#d2d2d7', color: '#24221f' }}>
       <Navbar />
       <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
         <h1 style={{ fontSize: '2.5rem', marginBottom: '1rem', textTransform: 'capitalize' }}>

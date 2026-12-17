@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "include": [
+    "/*"
+  ],
+  "exclude": [
+    "/",
+    "/index.html",
+    "/products",
+    "/products/*",
+    "/support",
+    "/assets/*",
+    "/styles.css",
+    "/_headers",
+    "/_redirects",
+    "/favicon.ico",
+    "/robots.txt"
+  ]
+}

@@ -1,0 +1,111 @@
+import { normalizeLang } from '../_lib/i18n.ts';
+import { isShopIdentifier } from '../_lib/public_id.ts';
+import {
+  renderNotFoundPage,
+  renderPublicShopWebsite,
+  type PublicItem,
+  type PublicItemGroup,
+  type PublicReward,
+  type PublicShop,
+  type PublicWebsite,
+} from '../_lib/render_public.ts';
+import {
+  bumpCounter,
+  getPublicBaseUrl,
+  resolveShopByIdentifier,
+  supabaseServiceFetch,
+  type Env,
+} from '../_lib/supabase.ts';
+
+export async function onRequestGet(ctx: {
+  request: Request;
+  env: Env;
+  params: { id?: string };
+  next: () => Promise<Response>;
+  waitUntil: (promise: Promise<unknown>) => void;
+}): Promise<Response> {
+  const id = (ctx.params.id ?? '').trim().toLowerCase();
+  if (!isShopIdentifier(id)) {
+    return ctx.next();
+  }
+
+  const url = new URL(ctx.request.url);
+  const lang = normalizeLang(url.searchParams.get('lang'));
+  const cacheStorage = (globalThis as { caches?: { default?: Cache } }).caches;
+  const cache = cacheStorage?.default;
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  const cached = cache ? await cache.match(cacheKey) : undefined;
+
+  try {
+    const resolved = await resolveShopByIdentifier<PublicShop>(ctx.env, id);
+    if (!resolved.ok && cached) {
+      return cached;
+    }
+    if (resolved.redirectToUsername) {
+      const target = new URL(`/${encodeURIComponent(resolved.redirectToUsername)}`, url.origin);
+      url.searchParams.forEach((v, k) => target.searchParams.set(k, v));
+      return Response.redirect(target.toString(), 301);
+    }
+    const shop = resolved.shop;
+    if (!shop) {
+      return new Response(renderNotFoundPage(lang), {
+        status: 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }
+
+    const [siteRes, rewardsRes, catsRes, itemsRes] = await Promise.all([
+      supabaseServiceFetch<PublicWebsite[]>(
+        ctx.env,
+        `websites?shop_id=eq.${encodeURIComponent(shop.id)}&published=eq.true&limit=1`,
+      ),
+      supabaseServiceFetch<PublicReward[]>(
+        ctx.env,
+        `rewards?shop_id=eq.${encodeURIComponent(shop.id)}&active=eq.true&order=sort.asc`,
+      ),
+      supabaseServiceFetch<PublicItemGroup[]>(
+        ctx.env,
+        `menu_categories?shop_id=eq.${encodeURIComponent(shop.id)}&order=sort_order.asc`,
+      ),
+      supabaseServiceFetch<PublicItem[]>(
+        ctx.env,
+        `menu_items?shop_id=eq.${encodeURIComponent(shop.id)}&is_available=eq.true&order=sort_order.asc`,
+      ),
+    ]);
+
+    const website = siteRes.data?.[0];
+    if (!website) {
+      return new Response(renderNotFoundPage(lang), {
+        status: 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }
+
+    ctx.waitUntil(bumpCounter(ctx.env, shop.id, 'page_view'));
+
+    const html = await renderPublicShopWebsite({
+      shop,
+      website,
+      rewards: rewardsRes.data ?? [],
+      groups: catsRes.data ?? [],
+      items: itemsRes.data ?? [],
+      baseUrl: getPublicBaseUrl(ctx.env, url.origin),
+      lang,
+    });
+
+    const response = new Response(html, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
+      },
+    });
+    if (cache) {
+      ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+    return response;
+  } catch (err) {
+    if (cached) return cached;
+    throw err;
+  }
+}

@@ -1,0 +1,145 @@
+export interface Env {
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  PUBLIC_BASE_URL?: string;
+  APP_BASE_URL?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  WHATSAPP_CLOUD_ENABLED?: string;
+  WHATSAPP_VERIFY_TOKEN?: string;
+  WHATSAPP_APP_SECRET?: string;
+  WHATSAPP_ACCESS_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+}
+
+export function getPublicBaseUrl(env: Env, fallbackOrigin?: string): string {
+  const raw = env.PUBLIC_BASE_URL || env.APP_BASE_URL || fallbackOrigin || 'https://uselustre.pages.dev';
+  return raw.replace(/\/$/, '');
+}
+
+export async function supabaseServiceFetch<T>(
+  env: Env,
+  path: string,
+  init: RequestInit = {},
+): Promise<{ ok: boolean; status: number; data: T | null }> {
+  const url = env.SUPABASE_URL?.replace(/\/$/, '');
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    throw new Error('Supabase server credentials are not configured');
+  }
+
+  const headers = new Headers(init.headers);
+  headers.set('apikey', key);
+  headers.set('Authorization', `Bearer ${key}`);
+  if (!headers.has('Content-Type') && init.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(`${url}/rest/v1/${path}`, { ...init, headers });
+  const text = await res.text();
+  let parsed: T | null = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as T;
+    } catch {
+      parsed = null;
+    }
+  }
+  return { ok: res.ok, status: res.status, data: parsed };
+}
+
+export async function resolveShopByIdentifier<T extends { id: string; public_id: string; username?: string | null }>(
+  env: Env,
+  rawIdentifier: string,
+): Promise<{
+  ok: boolean;
+  shop: T | null;
+  redirectToUsername: string | null;
+}> {
+  const id = rawIdentifier.trim().toLowerCase();
+  if (!id) return { ok: true, shop: null, redirectToUsername: null };
+
+  // 1. Lookup by current username first (case-insensitive)
+  const byUsername = await supabaseServiceFetch<T[]>(
+    env,
+    `shops?username=eq.${encodeURIComponent(id)}&status=eq.active&limit=1`,
+  );
+  if (byUsername.data?.[0]) {
+    return { ok: true, shop: byUsername.data[0], redirectToUsername: null };
+  }
+
+  // 2. Lookup by active 90-day redirect alias
+  const nowIso = new Date().toISOString();
+  const aliasRes = await supabaseServiceFetch<Array<{ shop_id: string }>>(
+    env,
+    `username_aliases?old_username=eq.${encodeURIComponent(id)}&expires_at=gt.${encodeURIComponent(nowIso)}&select=shop_id&limit=1`,
+  );
+  const aliasShopId = aliasRes.data?.[0]?.shop_id;
+  if (aliasShopId) {
+    const targetRes = await supabaseServiceFetch<T[]>(
+      env,
+      `shops?id=eq.${encodeURIComponent(aliasShopId)}&status=eq.active&limit=1`,
+    );
+    const targetShop = targetRes.data?.[0];
+    if (targetShop?.username) {
+      return { ok: true, shop: targetShop, redirectToUsername: targetShop.username };
+    }
+  }
+
+  // 3. Fallback lookup by legacy 8-char public_id
+  const byPublicId = await supabaseServiceFetch<T[]>(
+    env,
+    `shops?public_id=eq.${encodeURIComponent(id)}&status=eq.active&limit=1`,
+  );
+  if (!byPublicId.ok && !byUsername.ok) {
+    return { ok: false, shop: null, redirectToUsername: null };
+  }
+  const legacyShop = byPublicId.data?.[0] ?? null;
+  if (!legacyShop) {
+    return { ok: true, shop: null, redirectToUsername: null };
+  }
+
+  if (legacyShop.username) {
+    return { ok: true, shop: legacyShop, redirectToUsername: legacyShop.username };
+  }
+
+  return { ok: true, shop: legacyShop, redirectToUsername: null };
+}
+
+export async function checkRateLimit(
+  env: Env,
+  key: string,
+  windowSeconds = 60,
+  maxCount = 8,
+): Promise<boolean> {
+  try {
+    const res = await supabaseServiceFetch<boolean>(env, 'rpc/check_rate_limit', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_key: key,
+        p_window_seconds: windowSeconds,
+        p_max_count: maxCount,
+      }),
+    });
+    return res.data !== false;
+  } catch {
+    return true;
+  }
+}
+
+export type CounterKey = 'page_view' | 'items_view' | 'order_sent' | 'request_sent';
+
+export async function bumpCounter(
+  env: Env,
+  shopId: string,
+  key: CounterKey,
+): Promise<void> {
+  try {
+    await supabaseServiceFetch(env, 'rpc/bump_counter', {
+      method: 'POST',
+      body: JSON.stringify({ p_shop_id: shopId, p_key: key }),
+    });
+  } catch {
+    // Fire-and-forget: never block page rendering
+  }
+}
