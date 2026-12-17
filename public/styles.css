@@ -439,8 +439,8 @@ body.shop-page-bold { background: #0F172A; color: #F8FAFC; }
 
 /* ---------- Breakpoints (Tablet & Desktop) ---------- */
 @media (min-width: 640px) {
-  .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cards-2up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-grid { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .cards-2up { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
   .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cards-3up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-cover { height: 280px; }
@@ -449,12 +449,13 @@ body.shop-page-bold { background: #0F172A; color: #F8FAFC; }
 @media (min-width: 960px) {
   .shop-sections-grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: dense;
     gap: 20px;
     align-items: start;
   }
   .shop-sections-grid > .sec-main { grid-column: span 8; }
   .shop-sections-grid > .sec-side { grid-column: span 4; }
-  .shop-sections-grid > .sec-half { grid-column: span 6; }
+  .shop-sections-grid > .sec-half { grid-column: span 4; }
   .shop-sections-grid > .sec-full { grid-column: 1 / -1; }
   .cards-3up { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

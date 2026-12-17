@@ -129,18 +129,18 @@
 .shop-shell .diet-dot.egg::after { background: #C27803; }
 
 @media (min-width: 640px) {
-  .shop-shell .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .shop-shell .cards-2up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shop-shell .catalog-grid { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .shop-shell .cards-2up { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
   .shop-shell .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shop-shell .cards-3up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shop-shell .hero-cover { height: 280px; }
 }
 
 @media (min-width: 960px) {
-  .shop-shell .shop-sections-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .shop-shell .shop-sections-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; gap: 20px; align-items: start; }
   .shop-shell .shop-sections-grid > .sec-main { grid-column: span 8; }
   .shop-shell .shop-sections-grid > .sec-side { grid-column: span 4; }
-  .shop-shell .shop-sections-grid > .sec-half { grid-column: span 6; }
+  .shop-shell .shop-sections-grid > .sec-half { grid-column: span 4; }
   .shop-shell .shop-sections-grid > .sec-full { grid-column: 1 / -1; }
   .shop-shell .cards-3up { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .shop-shell .team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

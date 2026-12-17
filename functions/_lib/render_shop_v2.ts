@@ -299,9 +299,12 @@ export function renderShopBodyV2(opts: {
           const ungrouped = visibleItems.filter((it) => !sortedGroups.some((g) => g.id === itemGroupId(it)));
           if (ungrouped.length > 0) groupedBlocks.push({ name: secTitle || tplSpec.itemsLabel[opts.lang], rows: ungrouped });
 
+          const resolvedTitle = (secTitle.toLowerCase() === 'items' || secTitle.toLowerCase() === 'services')
+            ? tplSpec.itemsLabel[opts.lang]
+            : (secTitle || tplSpec.itemsLabel[opts.lang]);
           return `<section class="card sec-main" id="catalog">
             <div class="row" style="margin-bottom:10px">
-              <h2 style="margin:0">${escapeHtml(secTitle || tplSpec.itemsLabel[opts.lang])}</h2>
+              <h2 style="margin:0">${escapeHtml(resolvedTitle)}</h2>
               ${itemsPageUrl ? `<a class="pill pill-primary" href="${escapeHtml(itemsPageUrl)}?lang=${escapeHtml(opts.lang)}">View all</a>` : ''}
             </div>
             ${groupedBlocks.map((gb) => `<div style="margin-top:14px">
@@ -407,18 +410,18 @@ export function renderShopBodyV2(opts: {
       }
       case 'about':
         if (!opts.shop.description) return '';
-        return `<section class="card sec-half"><h2>${escapeHtml(secTitle)}</h2><p style="margin:0">${escapeHtml(opts.shop.description)}</p></section>`;
+        return `<section class="card sec-half"><h2>${escapeHtml(secTitle.toLowerCase() === 'about' ? 'About Us' : secTitle)}</h2><p style="margin:0">${escapeHtml(opts.shop.description)}</p></section>`;
       case 'hours':
         if (!showAddress && !showHours) return '';
         return `<section class="card sec-side">
-          <h2>${escapeHtml(secTitle || m.hoursLocationTitle)}</h2>
+          <h2>${escapeHtml(secTitle.toLowerCase() === 'hours' ? m.hoursLocationTitle : (secTitle || m.hoursLocationTitle))}</h2>
           ${showAddress ? `<p style="margin-top:0">${escapeHtml([opts.shop.address, opts.shop.city, opts.shop.pincode].filter(Boolean).join(', '))}</p>` : ''}
           ${showHours ? Object.entries(opts.shop.hours).map(([d, h]) => `<div class="row" style="font-size:14px;padding:3px 0"><span style="text-transform:uppercase">${escapeHtml(d)}</span><span>${escapeHtml(h)}</span></div>`).join('') : ''}
           ${showAddress ? `<div style="margin-top:12px"><a class="btn btn-outline btn-sm" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.openMaps)}</a></div>` : ''}
         </section>`;
       case 'rewards':
         return `<section class="card sec-side" style="text-align:center">
-          <h2>${escapeHtml(secTitle || m.joinRewardsTitle)}</h2>
+          <h2>${escapeHtml(secTitle.toLowerCase() === 'rewards' ? m.joinRewardsTitle : (secTitle || m.joinRewardsTitle))}</h2>
           <div class="qr-box">${opts.qrSvg}</div>
           <div style="margin-top:12px"><a class="btn" href="${escapeHtml(joinUrl)}">${escapeHtml(m.joinRewardsCta)}</a></div>
         </section>`;
@@ -428,7 +431,7 @@ export function renderShopBodyV2(opts: {
       case 'contact':
         if (!showPhone && !waLink && !socialLinksHtml) return '';
         return `<section class="card sec-half">
-          <h2>${escapeHtml(secTitle)}</h2>
+          <h2>${escapeHtml(secTitle.toLowerCase() === 'contact' ? 'Contact & Social' : secTitle)}</h2>
           ${showPhone ? `<p style="margin:0 0 10px">Phone: <a href="tel:${escapeHtml(opts.shop.phone)}">${escapeHtml(opts.shop.phone)}</a></p>` : ''}
           ${waLink ? `<a class="btn btn-wa" href="${escapeHtml(waLink)}" rel="noopener noreferrer">${escapeHtml(m.sayHiWhatsapp)}</a>` : ''}
           ${socialLinksHtml ? `<div class="social-row">${socialLinksHtml}</div>` : ''}
