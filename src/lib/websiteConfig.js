@@ -96,7 +96,8 @@ export function defaultSectionsFor(businessType) {
     case 'gym':
       return [
         { id: 'hero', title: 'Hero & Free Trial', enabled: true, type: 'builtin' },
-        { id: 'items', title: 'Membership Plans', enabled: true, type: 'builtin' },
+        { id: 'packages', title: 'Membership Tiers', enabled: true, type: 'builtin' },
+        { id: 'items', title: 'Plans & Offerings', enabled: true, type: 'builtin' },
         { id: 'timetable', title: 'Class Timetable', enabled: true, type: 'builtin' },
         { id: 'team', title: 'Trainers & Coaches', enabled: true, type: 'builtin' },
         { id: 'gallery', title: 'Facility Gallery', enabled: true, type: 'builtin' },

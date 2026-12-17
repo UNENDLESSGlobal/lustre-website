@@ -913,7 +913,7 @@ export function renderShopBodyV2(opts: {
         const days = Array.from(new Set(cfg.timetable.map((s) => s.day).filter(Boolean)));
         return `<section class="card sec-main reveal" id="sec-timetable">
           <h2>${escapeHtml(secTitle)}</h2>
-          ${days.length > 1 ? `<div class="cat-tabs" role="tablist" aria-label="Days">${days.map((d, idx) => `<button type="button" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" class="cat-tab${idx === 0 ? ' active' : ''}" data-day-filter="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join('')}<button type="button" role="tab" aria-selected="false" class="cat-tab" data-day-filter="all">All</button></div>` : ''}
+          ${days.length > 1 ? `<div class="cat-tabs" role="tablist" aria-label="Days"><button type="button" role="tab" aria-selected="true" class="cat-tab active" data-day-filter="all">All</button>${days.map((d) => `<button type="button" role="tab" aria-selected="false" class="cat-tab" data-day-filter="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join('')}</div>` : ''}
           ${cfg.timetable.length > 0
             ? `<div style="overflow-x:auto"><table class="timetable-table"><thead><tr><th>Day</th><th>Time</th><th>Session</th><th>Notes</th></tr></thead><tbody>${cfg.timetable.map((slot) => `<tr data-slot-day="${escapeHtml(slot.day)}"><td>${escapeHtml(slot.day)}</td><td><strong>${escapeHtml(slot.time)}</strong></td><td>${escapeHtml(slot.title)}</td><td>${escapeHtml(slot.note)}</td></tr>`).join('')}</tbody></table></div>`
             : `<p style="margin:0;white-space:pre-line">${escapeHtml(legacyTt)}</p>`}
@@ -1308,7 +1308,7 @@ export function renderShopBodyV2(opts: {
       ${mobileBar}
       <dialog id="lustre-lightbox" class="lustre-lightbox" aria-label="Image preview">
         <figure style="margin:0">
-          <img src="" alt="" style="max-height:78vh;width:auto;max-width:100%;border-radius:12px;display:block">
+          <img alt="" style="max-height:78vh;width:auto;max-width:100%;border-radius:12px;display:block">
           <figcaption class="caption" style="color:#fff;margin-top:8px;text-align:center"></figcaption>
         </figure>
         <button type="button" class="btn btn-sm" style="margin-top:10px" onclick="this.closest('dialog').close()">Close</button>

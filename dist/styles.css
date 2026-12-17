@@ -65,6 +65,8 @@ img { max-width: 100%; height: auto; }
   margin-bottom: 16px;
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-tinted {
@@ -123,6 +125,11 @@ h3 {
 
 .lang { display: flex; gap: 6px; flex-wrap: wrap; }
 .lang a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   background: var(--surface);
@@ -162,7 +169,7 @@ h3 {
 }
 .btn-secondary { background: var(--primary-soft); color: var(--primary-dark); border-color: transparent; }
 .btn-wa { background: #0E6F64; color: #fff; }
-.btn-sm { min-height: 40px; padding: 8px 16px; font-size: 14px; width: auto; }
+.btn-sm { min-height: 44px; padding: 8px 16px; font-size: 14px; width: auto; }
 
 label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
 
@@ -323,9 +330,10 @@ body.shop-page-bold { background: #0F172A; color: #F8FAFC; }
 
 .shop-sections-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+.shop-sections-grid > * { min-width: 0; max-width: 100%; }
 
 .section-span-full {
   grid-column: 1 / -1;
@@ -634,6 +642,7 @@ footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   text-decoration: none;
   color: var(--ink);
   font-weight: 700;
@@ -647,9 +656,11 @@ footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
 }
 .nav-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; font-size: 15px; }
 .nav-links { display: none; align-items: center; gap: 14px; }
-.nav-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.nav-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
 .nav-link:hover { color: var(--primary); }
 .nav-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.nav-actions .btn-sm { display: none; }
+@media (min-width: 640px) { .nav-actions .btn-sm { display: inline-flex; max-width: 240px; } }
 .nav-toggle {
   display: inline-flex;
   flex-direction: column;
