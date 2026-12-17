@@ -5,6 +5,7 @@ import {
   renderPublicShopWebsite,
   type PublicItem,
   type PublicItemGroup,
+  type PublicMediaItem,
   type PublicReward,
   type PublicShop,
   type PublicWebsite,
@@ -54,7 +55,7 @@ export async function onRequestGet(ctx: {
       });
     }
 
-    const [siteRes, rewardsRes, catsRes, itemsRes] = await Promise.all([
+    const [siteRes, rewardsRes, catsRes, itemsRes, mediaRes, driveRes] = await Promise.all([
       supabaseServiceFetch<PublicWebsite[]>(
         ctx.env,
         `websites?shop_id=eq.${encodeURIComponent(shop.id)}&published=eq.true&limit=1`,
@@ -71,6 +72,14 @@ export async function onRequestGet(ctx: {
         ctx.env,
         `menu_items?shop_id=eq.${encodeURIComponent(shop.id)}&is_available=eq.true&order=sort_order.asc`,
       ),
+      supabaseServiceFetch<PublicMediaItem[]>(
+        ctx.env,
+        `media_files?shop_id=eq.${encodeURIComponent(shop.id)}&is_public=eq.true&is_missing=eq.false&order=sort_order.asc`,
+      ),
+      supabaseServiceFetch<Array<{ status: string }>>(
+        ctx.env,
+        `drive_connections?shop_id=eq.${encodeURIComponent(shop.id)}&status=eq.connected&select=status&limit=1`,
+      ),
     ]);
 
     const website = siteRes.data?.[0];
@@ -81,6 +90,11 @@ export async function onRequestGet(ctx: {
       });
     }
 
+    const driveConnected = (driveRes.data?.length ?? 0) > 0;
+    const visibleMedia = (mediaRes.data ?? []).filter(
+      (m) => m.source_type === 'youtube' || driveConnected,
+    );
+
     ctx.waitUntil(bumpCounter(ctx.env, shop.id, 'page_view'));
 
     const html = await renderPublicShopWebsite({
@@ -89,6 +103,7 @@ export async function onRequestGet(ctx: {
       rewards: rewardsRes.data ?? [],
       groups: catsRes.data ?? [],
       items: itemsRes.data ?? [],
+      media: visibleMedia,
       baseUrl: getPublicBaseUrl(ctx.env, url.origin),
       lang,
     });

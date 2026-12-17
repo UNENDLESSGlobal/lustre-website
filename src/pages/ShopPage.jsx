@@ -27,7 +27,30 @@ const RESERVED_WORDS = new Set([
   'p',
   'legal',
   'icons',
+  'privacy',
+  'terms',
+  'media',
 ])
+
+const NEUTRAL_MEDIA_PLACEHOLDER =
+  "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'400'%20height%3D'300'%20viewBox%3D'0%200%20400%20300'%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'%23F2EFE8'%2F%3E%3Crect%20x%3D'150'%20y%3D'105'%20width%3D'100'%20height%3D'72'%20rx%3D'10'%20fill%3D'%23DED8CC'%2F%3E%3C%2Fsvg%3E"
+
+function parseYoutubeEmbedUrl(raw) {
+  if (!raw) return null
+  try {
+    const u = new URL(raw)
+    let vid = null
+    if (u.hostname.includes('youtu.be')) {
+      vid = u.pathname.replace(/^\/+/, '').split('/')[0] || null
+    } else if (u.hostname.includes('youtube.com')) {
+      vid = u.searchParams.get('v') || u.pathname.match(/\/embed\/([^/?]+)/)?.[1] || null
+    }
+    if (!vid || !/^[A-Za-z0-9_-]{6,20}$/.test(vid)) return null
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}`
+  } catch {
+    return null
+  }
+}
 
 const ITEMS_LABEL_BY_TYPE = {
   restaurant: 'Menu',
@@ -141,6 +164,34 @@ export default function ShopPage() {
   const categories = useMemo(() => bundle?.categories || [], [bundle])
   const items = useMemo(() => bundle?.items || [], [bundle])
   const rewards = useMemo(() => bundle?.rewards || [], [bundle])
+  const media = useMemo(() => bundle?.media || [], [bundle])
+
+  const heroImage = useMemo(
+    () =>
+      media.find(
+        (m) => m.section === 'hero' && m.kind === 'image' && m.source_type !== 'youtube',
+      ),
+    [media],
+  )
+  const galleryMediaImages = useMemo(
+    () =>
+      media.filter(
+        (m) => m.kind === 'image' && m.section !== 'hero' && m.source_type !== 'youtube',
+      ),
+    [media],
+  )
+  const videoMedia = useMemo(() => media.filter((m) => m.kind === 'video'), [media])
+  const downloadMedia = useMemo(
+    () =>
+      media.filter(
+        (m) =>
+          m.source_type !== 'youtube' &&
+          (m.is_downloadable ||
+            m.section === 'downloads' ||
+            (m.kind === 'document' && m.section === 'menu')),
+      ),
+    [media],
+  )
 
   const businessType = shop?.business_type || shop?.category || 'other'
   const itemsLabel = ITEMS_LABEL_BY_TYPE[businessType] || 'Menu'
@@ -252,6 +303,26 @@ export default function ShopPage() {
           className="lustre-shop-card"
           style={{ backgroundColor: cardBg, color: textColor }}
         >
+          {heroImage && (
+            <img
+              src={`/media/${encodeURIComponent(heroImage.id)}`}
+              alt={heroImage.alt_text || heroImage.name || shop.name}
+              loading="lazy"
+              sizes="(max-width: 640px) 100vw, 680px"
+              onError={(e) => {
+                e.currentTarget.onerror = null
+                e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
+              }}
+              style={{
+                width: '100%',
+                maxHeight: 220,
+                objectFit: 'cover',
+                borderRadius: 16,
+                marginBottom: 12,
+                backgroundColor: '#f2efe8',
+              }}
+            />
+          )}
           <div className="lustre-shop-top">
             {shop.city && (
               <span className="lustre-shop-badge">{shop.city}</span>
@@ -393,6 +464,138 @@ export default function ShopPage() {
           )}
         </div>
 
+        {/* Photos / Gallery from Drive + legacy URLs */}
+        {(galleryMediaImages.length > 0 || (website?.gallery || []).length > 0) && (
+          <div
+            className="lustre-shop-card"
+            style={{ backgroundColor: cardBg, color: textColor }}
+          >
+            <h2 style={{ color: textColor, margin: '0 0 12px' }}>Photos</h2>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+                gap: 8,
+              }}
+            >
+              {galleryMediaImages.map((mf) => (
+                <img
+                  key={mf.id}
+                  src={`/media/${encodeURIComponent(mf.id)}`}
+                  alt={mf.alt_text || mf.name || shop.name}
+                  loading="lazy"
+                  sizes="(max-width: 640px) 50vw, 320px"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
+                  }}
+                  style={{
+                    width: '100%',
+                    height: 130,
+                    objectFit: 'cover',
+                    borderRadius: 14,
+                    backgroundColor: '#f2efe8',
+                  }}
+                />
+              ))}
+              {(website?.gallery || []).map((url, idx) => (
+                <img
+                  key={`legacy-${idx}`}
+                  src={url}
+                  alt={shop.name}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
+                  }}
+                  style={{
+                    width: '100%',
+                    height: 130,
+                    objectFit: 'cover',
+                    borderRadius: 14,
+                    backgroundColor: '#f2efe8',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Videos */}
+        {videoMedia.length > 0 && (
+          <div
+            className="lustre-shop-card"
+            style={{ backgroundColor: cardBg, color: textColor }}
+          >
+            <h2 style={{ color: textColor, margin: '0 0 12px' }}>Videos</h2>
+            {videoMedia.map((vf) => {
+              const embedUrl =
+                vf.source_type === 'youtube'
+                  ? parseYoutubeEmbedUrl(vf.external_url)
+                  : vf.drive_file_id
+                    ? `https://drive.google.com/file/d/${encodeURIComponent(vf.drive_file_id)}/preview`
+                    : null
+              if (!embedUrl) return null
+              return (
+                <div key={vf.id} style={{ marginBottom: 12 }}>
+                  <div
+                    style={{
+                      position: 'relative',
+                      paddingBottom: '56.25%',
+                      height: 0,
+                      overflow: 'hidden',
+                      borderRadius: 14,
+                      backgroundColor: '#14201e',
+                    }}
+                  >
+                    <iframe
+                      loading="lazy"
+                      src={embedUrl}
+                      title={vf.alt_text || vf.name}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%',
+                        border: 0,
+                      }}
+                      allow="autoplay; encrypted-media"
+                      allowFullScreen
+                    />
+                  </div>
+                  <div style={{ fontSize: 13, color: mutedColor, marginTop: 6 }}>
+                    {vf.name}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Downloads & Menu PDFs */}
+        {downloadMedia.length > 0 && (
+          <div
+            className="lustre-shop-card"
+            style={{ backgroundColor: cardBg, color: textColor }}
+          >
+            <h2 style={{ color: textColor, margin: '0 0 12px' }}>Menus &amp; Downloads</h2>
+            {downloadMedia.map((df) => (
+              <div key={df.id} className="lustre-menu-item-row">
+                <span style={{ color: textColor, fontWeight: 600 }}>{df.name}</span>
+                <a
+                  className="lustre-btn lustre-btn-secondary"
+                  style={{ width: 'auto', padding: '8px 14px', minHeight: 36 }}
+                  href={`/media/${encodeURIComponent(df.id)}?download=1`}
+                  rel="noopener noreferrer"
+                >
+                  Download
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Rewards */}
         {rewards.length > 0 && (
           <div
@@ -445,9 +648,20 @@ export default function ShopPage() {
         )}
 
         <footer style={{ textAlign: 'center', marginTop: 24, fontSize: 13, color: mutedColor }}>
-          <Link to="/" style={{ color: accentColor, fontWeight: 600, textDecoration: 'none' }}>
-            Made with Lustre
-          </Link>
+          <div>
+            <Link to="/" style={{ color: accentColor, fontWeight: 600, textDecoration: 'none' }}>
+              Made with Lustre
+            </Link>
+          </div>
+          <div style={{ marginTop: 6 }}>
+            <Link to="/privacy" style={{ color: mutedColor, textDecoration: 'none' }}>
+              Privacy Policy
+            </Link>
+            {' · '}
+            <Link to="/terms" style={{ color: mutedColor, textDecoration: 'none' }}>
+              Terms of Use
+            </Link>
+          </div>
         </footer>
       </main>
     </div>

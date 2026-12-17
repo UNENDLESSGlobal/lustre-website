@@ -86,6 +86,41 @@ export interface PublicItem {
   attrs?: Record<string, unknown>;
 }
 
+export interface PublicMediaItem {
+  id: string;
+  source_type?: string;
+  drive_file_id?: string | null;
+  external_url?: string | null;
+  name: string;
+  mime_type?: string;
+  size_bytes?: number;
+  kind: string;
+  section?: string;
+  alt_text?: string;
+  is_downloadable?: boolean;
+  sort_order?: number;
+}
+
+const NEUTRAL_MEDIA_PLACEHOLDER =
+  "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'400'%20height%3D'300'%20viewBox%3D'0%200%20400%20300'%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'%23F2EFE8'%2F%3E%3Crect%20x%3D'150'%20y%3D'105'%20width%3D'100'%20height%3D'72'%20rx%3D'10'%20fill%3D'%23DED8CC'%2F%3E%3C%2Fsvg%3E";
+
+function parseYoutubeEmbedUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    let vid: string | null = null;
+    if (u.hostname.includes('youtu.be')) {
+      vid = u.pathname.replace(/^\/+/, '').split('/')[0] || null;
+    } else if (u.hostname.includes('youtube.com')) {
+      vid = u.searchParams.get('v') || u.pathname.match(/\/embed\/([^/?]+)/)?.[1] || null;
+    }
+    if (!vid || !/^[A-Za-z0-9_-]{6,20}$/.test(vid)) return null;
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}`;
+  } catch {
+    return null;
+  }
+}
+
 function parseMinutesOfDay(raw: string): number | null {
   const m = raw.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
   if (!m) return null;
@@ -327,20 +362,34 @@ export function renderLegalPage(opts: {
   doc: 'privacy' | 'terms';
   lang: LangCode;
 }): string {
-  const m = getMessages(opts.lang);
-  const title = opts.doc === 'privacy' ? 'Privacy Notice' : 'Terms of Use';
+  const title = opts.doc === 'privacy' ? 'Privacy Policy' : 'Terms of Use';
   return pageShell({
     title: `${title} — Lustre`,
     lang: opts.lang,
-    body: `
-      <div class="warn">${escapeHtml(m.templateLawyerNotice)}</div>
-      <div class="card">
-        <h1>${escapeHtml(title)}</h1>
-        ${opts.doc === 'privacy'
-          ? `<p>Lustre helps local shops run loyalty programs and share a public shop website. We store customer name, mobile number (+91), optional birthday day/month, visits, points, and versioned consent records.</p>
-             <p>Promotional WhatsApp offers require explicit opt-in consent. You can stop offers or request deletion anytime directly from your loyalty card.</p>`
-          : `<p>Lustre is a loyalty and customer-book platform for shops in India. Shops are responsible for accurate business information and honouring published rewards.</p>`}
-      </div>`,
+    body: opts.doc === 'privacy'
+      ? `<div class="card">
+          <h1>Privacy Policy</h1>
+          <p class="caption">Last updated: December 2026 &middot; Contact: [CONTACT_EMAIL]</p>
+          <h2>1. Information we collect</h2>
+          <p>Lustre collects account details for shop owners (name, email address, and profile avatar when signing in with Google), shop business details (shop name, category, phone/WhatsApp number, address, opening hours, menu/services), and customer loyalty information submitted at a shop (customer name, 10-digit mobile number, optional birthday day and month, visit/points ledger, and versioned consent records).</p>
+          <h2>2. How we use Google Sign-In &amp; Google Drive</h2>
+          <p>When you choose Continue with Google, Lustre requests basic profile information (<code>openid</code>, <code>email</code>, <code>profile</code>) to create and authenticate your account. If you choose to connect Google Drive, Lustre requests only the non-sensitive <code>https://www.googleapis.com/auth/drive.file</code> scope so we can create your <code>Lustre - &lt;Shop name&gt;</code> folder and upload photos, videos, or PDFs that you choose.</p>
+          <p>Lustre can access <strong>only</strong> the files it creates inside your Google Drive and cannot read or modify your other Drive files. Lustre never stores Google OAuth access or refresh tokens on our servers. Drive files become viewable by anyone with the link only when you explicitly turn on <em>Show on website</em> or <em>Allow download</em>.</p>
+          <h2>3. Google API Limited Use Policy</h2>
+          <p>Lustre's use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-data-user-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+          <h2>4. Disconnecting &amp; deleting your data</h2>
+          <p>You can disconnect Google Drive anytime in the Lustre app under <strong>Settings &rarr; Storage &amp; Media Library</strong> (or from your Google Account permissions page). You can permanently delete your Lustre account, shop, and stored data anytime under <strong>Settings &rarr; Delete my account and data</strong>, or by contacting <a href="mailto:[CONTACT_EMAIL]">[CONTACT_EMAIL]</a>.</p>
+        </div>`
+      : `<div class="card">
+          <h1>Terms of Use</h1>
+          <p class="caption">Last updated: December 2026 &middot; Contact: [CONTACT_EMAIL]</p>
+          <h2>1. Platform role</h2>
+          <p>Lustre provides loyalty cards, QR menus, and business websites for local shops. Each shop owner is responsible for the accuracy of their shop details, prices, offers, and uploaded media.</p>
+          <h2>2. Connected Google Drive media</h2>
+          <p>Files uploaded to Google Drive remain owned by you in your Google account. You must have rights to any photos, videos, or documents you mark as public on your shop website.</p>
+          <h2>3. Termination &amp; contact</h2>
+          <p>You may stop using Lustre and delete your account and shop data anytime via <strong>Settings &rarr; Delete my account and data</strong>. Questions can be sent to <a href="mailto:[CONTACT_EMAIL]">[CONTACT_EMAIL]</a>.</p>
+        </div>`,
   });
 }
 
@@ -372,6 +421,7 @@ export async function renderPublicShopWebsite(opts: {
   rewards: PublicReward[];
   groups?: PublicItemGroup[];
   items?: PublicItem[];
+  media?: PublicMediaItem[];
   baseUrl: string;
   lang: LangCode;
 }): Promise<string> {
@@ -444,9 +494,16 @@ export async function renderPublicShopWebsite(opts: {
   const enabledSections = opts.website.sections.filter((s) => s.enabled);
 
   const blocks = enabledSections.map((sec) => {
+    const publicMedia = (opts.media ?? []).slice().sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
+    );
+    const heroImage = publicMedia.find(
+      (mf) => mf.section === 'hero' && mf.kind === 'image' && mf.source_type !== 'youtube',
+    );
     switch (sec.id) {
       case 'hero':
         return `<div class="card">
+          ${heroImage ? `<img loading="lazy" src="/media/${escapeHtml(heroImage.id)}" alt="${escapeHtml(heroImage.alt_text || opts.shop.name)}" onerror="this.onerror=null;this.src='${NEUTRAL_MEDIA_PLACEHOLDER}'" style="width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-bottom:12px">` : ''}
           <div class="row" style="margin-bottom:8px;flex-wrap:wrap">
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               ${opts.shop.city ? `<span class="badge">${escapeHtml(opts.shop.city)}</span>` : ''}
@@ -539,9 +596,19 @@ export async function renderPublicShopWebsite(opts: {
       }
       case 'gallery': {
         const imgs = opts.website.gallery.map(safeExternalUrl).filter(Boolean).slice(0, 8) as string[];
-        return imgs.length > 0
-          ? `<div class="card"><h2>${escapeHtml(sec.title)}</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${imgs
-              .map((u) => `<img loading="lazy" src="${escapeHtml(u)}" alt="${escapeHtml(opts.shop.name)}" style="width:100%;height:120px;object-fit:cover;border-radius:16px">`)
+        const driveImgs = (opts.media ?? []).filter(
+          (mf) => mf.kind === 'image' && mf.section !== 'hero' && mf.source_type !== 'youtube',
+        );
+        const totalCards = [
+          ...driveImgs.map((mf) => ({
+            src: `/media/${encodeURIComponent(mf.id)}`,
+            alt: mf.alt_text || mf.name || opts.shop.name,
+          })),
+          ...imgs.map((u) => ({ src: u, alt: opts.shop.name })),
+        ].slice(0, 12);
+        return totalCards.length > 0
+          ? `<div class="card"><h2>${escapeHtml(sec.title)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px">${totalCards
+              .map((it) => `<img loading="lazy" src="${escapeHtml(it.src)}" alt="${escapeHtml(it.alt)}" onerror="this.onerror=null;this.src='${NEUTRAL_MEDIA_PLACEHOLDER}'" style="width:100%;height:130px;object-fit:cover;border-radius:16px;background:#F2EFE8">`)
               .join('')}</div></div>`
           : '';
       }
@@ -575,6 +642,36 @@ export async function renderPublicShopWebsite(opts: {
     }
   });
 
+  const videoMedia = (opts.media ?? []).filter((mf) => mf.kind === 'video');
+  const videoBlock = videoMedia.length > 0
+    ? `<div class="card"><h2>Videos</h2>${videoMedia.map((vf) => {
+        const embed = vf.source_type === 'youtube'
+          ? parseYoutubeEmbedUrl(vf.external_url)
+          : (vf.drive_file_id
+              ? `https://drive.google.com/file/d/${encodeURIComponent(vf.drive_file_id)}/preview`
+              : null);
+        if (!embed) return '';
+        return `<div style="margin-bottom:12px">
+          <div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:14px;background:#14201E">
+            <iframe loading="lazy" src="${escapeHtml(embed)}" title="${escapeHtml(vf.alt_text || vf.name)}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+          </div>
+          <p class="caption" style="margin:6px 0 0">${escapeHtml(vf.name)}</p>
+        </div>`;
+      }).join('')}</div>`
+    : '';
+
+  const downloadMedia = (opts.media ?? []).filter(
+    (mf) => mf.source_type !== 'youtube' && (mf.is_downloadable || mf.section === 'downloads' || (mf.kind === 'document' && mf.section === 'menu')),
+  );
+  const downloadsBlock = downloadMedia.length > 0
+    ? `<div class="card"><h2>Menus &amp; Downloads</h2>${downloadMedia.map((df) =>
+        `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface-alt)">
+          <span style="font-weight:600">${escapeHtml(df.name)}</span>
+          <a class="btn btn-sm btn-outline" href="/media/${escapeHtml(df.id)}?download=1" rel="noopener noreferrer">Download</a>
+        </div>`,
+      ).join('')}</div>`
+    : '';
+
   const footerExtra = isFood && opts.shop.settings?.fssai
     ? `<p class="caption">FSSAI Lic. No. ${escapeHtml(opts.shop.settings.fssai)}</p>`
     : '';
@@ -588,7 +685,7 @@ export async function renderPublicShopWebsite(opts: {
     footerExtra,
     footerRefSlug: handle,
     madeWithText: m.madeWithLustre,
-    body: blocks.join('\n'),
+    body: [blocks.join('\n'), videoBlock, downloadsBlock].filter(Boolean).join('\n'),
   });
 }
 

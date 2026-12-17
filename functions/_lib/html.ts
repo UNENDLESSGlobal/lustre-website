@@ -57,9 +57,10 @@ export function pageShell(opts: {
 <body>
   <main class="wrap">
     ${opts.body}
-    <footer>
+      <footer>
       ${opts.footerExtra ?? ''}
       <p><a href="${escapeHtml(refQuery)}">${madeWith}</a></p>
+      <p class="caption" style="margin-top:6px"><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a></p>
     </footer>
   </main>
 </body>

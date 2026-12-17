@@ -28,6 +28,9 @@ export const RESERVED_FIRST_SEGMENTS = new Set([
   'onboarding',
   'robots',
   'favicon',
+  'privacy',
+  'terms',
+  'media',
 ]);
 
 export function isValidPublicId(segment: string | undefined | null): segment is string {
