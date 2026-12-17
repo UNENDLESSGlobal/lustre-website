@@ -1,0 +1,23 @@
+import { getPublicBaseUrl, type Env } from './_lib/supabase.ts';
+
+export async function onRequestGet(ctx: {
+  request: Request;
+  env: Env;
+}): Promise<Response> {
+  const base = getPublicBaseUrl(ctx.env, new URL(ctx.request.url).origin);
+  const txt = `User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+Sitemap: ${base}/sitemap.xml
+`;
+  return new Response(txt, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}

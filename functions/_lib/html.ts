@@ -62,7 +62,8 @@ export function pageShell(opts: {
   ${opts.headExtra ?? ''}
 </head>
 <body${bodyCls}>
-  <main class="${wrapCls}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <main id="main-content" class="${wrapCls}">
     ${opts.body}
       <footer>
       ${opts.footerExtra ?? ''}

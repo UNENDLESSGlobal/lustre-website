@@ -3,6 +3,7 @@ export interface WebsiteSectionConfig {
   title: string;
   enabled: boolean;
   type: 'builtin' | 'custom';
+  variant?: 'grid' | 'list' | 'tabs' | 'carousel' | 'wall';
 }
 
 export interface WebsiteCustomSection {
@@ -74,6 +75,14 @@ export interface WebsiteConfigV2 {
     accentColor: string;
     fontPairing: 'editorial' | 'modern' | 'geometric' | 'classic' | 'compact';
     darkMode: boolean;
+    cornerStyle: 'pill' | 'rounded' | 'sharp';
+    buttonStyle: 'solid' | 'outline' | 'soft';
+  };
+  announcementBar: {
+    enabled: boolean;
+    text: string;
+    linkLabel: string;
+    linkUrl: string;
   };
   branding: {
     logoUrl: string;
@@ -81,6 +90,7 @@ export interface WebsiteConfigV2 {
     shareImageUrl: string;
     heroCoverMediaId: string;
     heroCoverUrl: string;
+    heroVariant: 'split' | 'full_bleed' | 'video' | 'gradient';
     heroTagline: string;
     ctaLabel: string;
   };
@@ -111,6 +121,15 @@ export interface WebsiteConfigV2 {
   deliveryMinOrder: string;
   sizeGuideNote: string;
   pharmacyLicence: string;
+  pharmacistName: string;
+  pharmacistRegNo: string;
+  grievanceContact: string;
+  is24x7: boolean;
+  policiesText: string;
+  trustMetrics: Array<{ value: string; label: string }>;
+  features: Array<{ title: string; subtitle: string }>;
+  processSteps: Array<{ title: string; description: string }>;
+  beforeAfter: Array<{ label: string; beforeMediaId: string; afterMediaId: string; beforeUrl: string; afterUrl: string }>;
   tuitionConsentConfirmed: boolean;
   testimonials: WebsiteTestimonialItem[];
   faq: WebsiteFaqItem[];
@@ -383,6 +402,9 @@ export function sanitizeWebsiteConfig(
       title: capString(s.title, 80, capString(s.id, 48, 'Section')),
       enabled: sanitizeBool(s.enabled, true),
       type: (s.type === 'custom' ? 'custom' : 'builtin') as 'builtin' | 'custom',
+      variant: (['grid', 'list', 'tabs', 'carousel', 'wall'].includes(String(s.variant))
+        ? String(s.variant)
+        : 'grid') as WebsiteSectionConfig['variant'],
     }))
     .filter((s) => s.id.length > 0)
     .slice(0, 24);
@@ -498,6 +520,47 @@ export function sanitizeWebsiteConfig(
     .filter((x) => Boolean(x.question))
     .slice(0, 16);
 
+  const annRaw =
+    obj.announcementBar && typeof obj.announcementBar === 'object'
+      ? (obj.announcementBar as Record<string, unknown>)
+      : {};
+  const cornerRaw = capString(themeRaw.cornerStyle, 16, 'rounded').toLowerCase();
+  const cornerStyle = (['pill', 'rounded', 'sharp'].includes(cornerRaw) ? cornerRaw : 'rounded') as 'pill' | 'rounded' | 'sharp';
+  const btnRaw = capString(themeRaw.buttonStyle, 16, 'solid').toLowerCase();
+  const buttonStyle = (['solid', 'outline', 'soft'].includes(btnRaw) ? btnRaw : 'solid') as 'solid' | 'outline' | 'soft';
+  const heroVarRaw = capString(brandingRaw.heroVariant, 20, 'split').toLowerCase();
+  const heroVariant = (['split', 'full_bleed', 'video', 'gradient'].includes(heroVarRaw) ? heroVarRaw : 'split') as 'split' | 'full_bleed' | 'video' | 'gradient';
+
+  const trustMetrics = (Array.isArray(obj.trustMetrics) ? obj.trustMetrics : [])
+    .filter((m): m is Record<string, unknown> => Boolean(m) && typeof m === 'object')
+    .map((m) => ({ value: capString(m.value, 24), label: capString(m.label, 48) }))
+    .filter((m) => Boolean(m.value) && Boolean(m.label))
+    .slice(0, 6);
+
+  const features = (Array.isArray(obj.features) ? obj.features : [])
+    .filter((f): f is Record<string, unknown> => Boolean(f) && typeof f === 'object')
+    .map((f) => ({ title: capString(f.title, 60), subtitle: capString(f.subtitle, 160) }))
+    .filter((f) => Boolean(f.title))
+    .slice(0, 8);
+
+  const processSteps = (Array.isArray(obj.processSteps) ? obj.processSteps : [])
+    .filter((p): p is Record<string, unknown> => Boolean(p) && typeof p === 'object')
+    .map((p) => ({ title: capString(p.title, 60), description: capString(p.description, 200) }))
+    .filter((p) => Boolean(p.title))
+    .slice(0, 6);
+
+  const beforeAfter = (Array.isArray(obj.beforeAfter) ? obj.beforeAfter : [])
+    .filter((b): b is Record<string, unknown> => Boolean(b) && typeof b === 'object')
+    .map((b) => ({
+      label: capString(b.label, 60, 'Transformation'),
+      beforeMediaId: capString(b.beforeMediaId, 64),
+      afterMediaId: capString(b.afterMediaId, 64),
+      beforeUrl: sanitizeSafeUrl(b.beforeUrl),
+      afterUrl: sanitizeSafeUrl(b.afterUrl),
+    }))
+    .filter((b) => (Boolean(b.beforeMediaId) || Boolean(b.beforeUrl)) && (Boolean(b.afterMediaId) || Boolean(b.afterUrl)))
+    .slice(0, 6);
+
   return {
     version: 2,
     businessTemplate: bizTpl,
@@ -507,6 +570,14 @@ export function sanitizeWebsiteConfig(
       accentColor: resolvedAccent,
       fontPairing,
       darkMode: sanitizeBool(themeRaw.darkMode, false),
+      cornerStyle,
+      buttonStyle,
+    },
+    announcementBar: {
+      enabled: sanitizeBool(annRaw.enabled, false),
+      text: capString(annRaw.text, 160),
+      linkLabel: capString(annRaw.linkLabel, 40),
+      linkUrl: sanitizeSafeUrl(annRaw.linkUrl),
     },
     branding: {
       logoUrl: sanitizeSafeUrl(brandingRaw.logoUrl),
@@ -514,6 +585,7 @@ export function sanitizeWebsiteConfig(
       shareImageUrl: sanitizeSafeUrl(brandingRaw.shareImageUrl),
       heroCoverMediaId: capString(brandingRaw.heroCoverMediaId, 64),
       heroCoverUrl: sanitizeSafeUrl(brandingRaw.heroCoverUrl),
+      heroVariant,
       heroTagline: capString(brandingRaw.heroTagline, 160),
       ctaLabel: capString(brandingRaw.ctaLabel, 48),
     },
@@ -544,6 +616,15 @@ export function sanitizeWebsiteConfig(
     deliveryMinOrder: capString(obj.deliveryMinOrder, 80),
     sizeGuideNote: capString(obj.sizeGuideNote, 500),
     pharmacyLicence: capString(obj.pharmacyLicence, 80),
+    pharmacistName: capString(obj.pharmacistName, 80),
+    pharmacistRegNo: capString(obj.pharmacistRegNo, 60),
+    grievanceContact: capString(obj.grievanceContact, 120),
+    is24x7: sanitizeBool(obj.is24x7, false),
+    policiesText: capString(obj.policiesText, 600),
+    trustMetrics,
+    features,
+    processSteps,
+    beforeAfter,
     tuitionConsentConfirmed: sanitizeBool(obj.tuitionConsentConfirmed, false),
     testimonials,
     faq,

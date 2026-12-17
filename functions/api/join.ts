@@ -11,6 +11,17 @@ interface ShopRow {
     welcomeBonus?: number;
     referralBonus?: number;
   };
+  loyalty_config?: {
+    referral?: {
+      enabled?: boolean;
+      referrerBonus?: number;
+      friendBonus?: number;
+      minFirstBillInr?: number;
+    };
+    occasions?: {
+      welcomeBonus?: number;
+    };
+  };
 }
 
 interface CustomerRow {
@@ -142,11 +153,13 @@ export async function onRequestPost(ctx: {
     if (refToken) {
       const refRes = await supabaseServiceFetch<CustomerRow[]>(
         ctx.env,
-        `customers?shop_id=eq.${encodeURIComponent(shop.id)}&card_token=eq.${encodeURIComponent(refToken)}&deleted_at=is.null&limit=1`,
+        `customers?shop_id=eq.${encodeURIComponent(shop.id)}&or=(card_token.eq.${encodeURIComponent(refToken)},referral_code.ilike.${encodeURIComponent(refToken)})&deleted_at=is.null&limit=1`,
       );
       referrerId = refRes.data?.[0]?.id ?? null;
     }
 
+    const tok = randomToken();
+    const refCode = tok.slice(0, 6).toUpperCase();
     const insertRes = await supabaseServiceFetch<CustomerRow[]>(
       ctx.env,
       'customers',
@@ -159,7 +172,8 @@ export async function onRequestPost(ctx: {
           phone_e164: phoneE164,
           birthday_day: validBday ? bDay : null,
           birthday_month: validBday ? bMonth : null,
-          card_token: randomToken(),
+          card_token: tok,
+          referral_code: refCode,
           referred_by_customer_id: referrerId,
           marketing_opt_in: marketingConsent,
         }),
@@ -170,7 +184,10 @@ export async function onRequestPost(ctx: {
       return redirectErr('Could not register. Please try again.');
     }
 
-    const welcomeBonus = Math.max(0, Number(shop.rules?.welcomeBonus ?? 1));
+    const welcomeBonus = Math.max(
+      0,
+      Number(shop.loyalty_config?.occasions?.welcomeBonus ?? shop.rules?.welcomeBonus ?? 1),
+    );
     if (welcomeBonus > 0) {
       await supabaseServiceFetch(ctx.env, 'ledger', {
         method: 'POST',
@@ -179,37 +196,73 @@ export async function onRequestPost(ctx: {
           shop_id: shop.id,
           customer_id: customer.id,
           type: 'welcome',
+          module: 'occasions',
           points: welcomeBonus,
+          actor: 'customer',
           note: 'Welcome bonus',
           idempotency_key: `welcome-${customer.id}`,
         }),
       });
     }
 
-    const refBonus = Math.max(0, Number(shop.rules?.referralBonus ?? 2));
-    if (referrerId && referrerId !== customer.id && refBonus > 0) {
-      await supabaseServiceFetch(ctx.env, 'ledger', {
+    const refEnabled = shop.loyalty_config?.referral?.enabled !== false;
+    const minRefBill = Math.max(0, Number(shop.loyalty_config?.referral?.minFirstBillInr ?? 0));
+    const refBonus = Math.max(
+      0,
+      Number(shop.loyalty_config?.referral?.referrerBonus ?? shop.rules?.referralBonus ?? 2),
+    );
+    const friendBonus = Math.max(
+      0,
+      Number(shop.loyalty_config?.referral?.friendBonus ?? shop.rules?.referralBonus ?? 2),
+    );
+    if (referrerId && referrerId !== customer.id && refEnabled) {
+      await supabaseServiceFetch(ctx.env, 'loyalty_referrals', {
         method: 'POST',
         headers: { Prefer: 'resolution=ignore-duplicates' },
-        body: JSON.stringify([
-          {
+        body: JSON.stringify({
+          shop_id: shop.id,
+          referrer_customer_id: referrerId,
+          referred_customer_id: customer.id,
+          status: minRefBill > 0 ? 'pending' : 'credited',
+          reward_points: refBonus,
+          min_bill_inr: minRefBill,
+          credited_at: minRefBill > 0 ? null : new Date().toISOString(),
+        }),
+      });
+      if (minRefBill === 0 && (refBonus > 0 || friendBonus > 0)) {
+        const rows = [];
+        if (refBonus > 0) {
+          rows.push({
             shop_id: shop.id,
             customer_id: referrerId,
             type: 'referral',
+            module: 'referral',
             points: refBonus,
+            actor: 'system',
             note: 'Referral bonus',
             idempotency_key: `ref-referrer-${customer.id}`,
-          },
-          {
+          });
+        }
+        if (friendBonus > 0) {
+          rows.push({
             shop_id: shop.id,
             customer_id: customer.id,
             type: 'referral',
-            points: refBonus,
+            module: 'referral',
+            points: friendBonus,
+            actor: 'system',
             note: 'Referred friend bonus',
             idempotency_key: `ref-new-${customer.id}`,
-          },
-        ]),
-      });
+          });
+        }
+        if (rows.length > 0) {
+          await supabaseServiceFetch(ctx.env, 'ledger', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=ignore-duplicates' },
+            body: JSON.stringify(rows),
+          });
+        }
+      }
     }
   } else if (marketingConsent) {
     await supabaseServiceFetch(

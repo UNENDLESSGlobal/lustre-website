@@ -6,6 +6,7 @@ import {
   type PublicItem,
   type PublicItemGroup,
   type PublicMediaItem,
+  type PublicReview,
   type PublicReward,
   type PublicShop,
   type PublicWebsite,
@@ -55,7 +56,7 @@ export async function onRequestGet(ctx: {
       });
     }
 
-    const [siteRes, rewardsRes, catsRes, itemsRes, mediaRes, driveRes] = await Promise.all([
+    const [siteRes, rewardsRes, catsRes, itemsRes, mediaRes, reviewsRes, driveRes] = await Promise.all([
       supabaseServiceFetch<PublicWebsite[]>(
         ctx.env,
         `websites?shop_id=eq.${encodeURIComponent(shop.id)}&published=eq.true&limit=1`,
@@ -76,6 +77,10 @@ export async function onRequestGet(ctx: {
         ctx.env,
         `media_files?shop_id=eq.${encodeURIComponent(shop.id)}&is_public=eq.true&is_missing=eq.false&order=sort_order.asc`,
       ),
+      supabaseServiceFetch<PublicReview[]>(
+        ctx.env,
+        `shop_reviews?shop_id=eq.${encodeURIComponent(shop.id)}&status=eq.approved&order=featured.desc,created_at.desc&limit=30`,
+      ),
       supabaseServiceFetch<Array<{ status: string }>>(
         ctx.env,
         `drive_connections?shop_id=eq.${encodeURIComponent(shop.id)}&status=eq.connected&select=status&limit=1`,
@@ -94,6 +99,13 @@ export async function onRequestGet(ctx: {
     const visibleMedia = (mediaRes.data ?? []).filter(
       (m) => m.source_type === 'youtube' || driveConnected,
     );
+    const reviews = reviewsRes.data ?? [];
+    const avg =
+      reviews.length > 0
+        ? Number(
+            (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1),
+          )
+        : null;
 
     ctx.waitUntil(bumpCounter(ctx.env, shop.id, 'page_view'));
 
@@ -104,6 +116,8 @@ export async function onRequestGet(ctx: {
       groups: catsRes.data ?? [],
       items: itemsRes.data ?? [],
       media: visibleMedia,
+      reviews,
+      ratingSummary: { average: avg, count: reviews.length },
       baseUrl: getPublicBaseUrl(ctx.env, url.origin),
       lang,
     });

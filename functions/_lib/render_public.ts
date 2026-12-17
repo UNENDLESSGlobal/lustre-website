@@ -33,6 +33,15 @@ export interface PublicShop {
     accent?: string;
     timetable?: string;
   };
+  rules?: Record<string, unknown>;
+  loyalty_config?: {
+    points?: { enabled?: boolean; mode?: string; pointsPerVisit?: number; pointsPer100Inr?: number; pointValueInr?: number };
+    stampCard?: { enabled?: boolean; totalStamps?: number; cardColor?: string; icon?: string; earnRule?: string; minBillInr?: number };
+    tiers?: { enabled?: boolean; metric?: string; levels?: Array<{ name: string; threshold: number; multiplier: number; color: string; perk: string }> };
+    cashback?: { enabled?: boolean; percent?: number; capPerBillInr?: number; minBillInr?: number };
+    occasions?: { welcomeBonus?: number; birthdayBonus?: number };
+    referral?: { enabled?: boolean; referrerBonus?: number; friendBonus?: number };
+  };
   join_code: string;
   status: string;
 }
@@ -40,8 +49,38 @@ export interface PublicShop {
 export interface PublicReward {
   id: string;
   title: string;
+  description?: string;
   points_cost: number;
+  cost_type?: string;
+  stamps_cost?: number;
+  wallet_cost_inr?: number;
+  reward_type?: string;
+  discount_value?: number;
+  image_url?: string;
   active: boolean;
+}
+
+export interface PublicReview {
+  id: string;
+  reviewer_name: string;
+  rating: number;
+  comment: string;
+  photo_url?: string;
+  review_date?: string;
+  featured?: boolean;
+}
+
+export interface PublicPass {
+  id: string;
+  title: string;
+  total_sessions: number;
+  remaining_sessions: number;
+  expires_at?: string | null;
+}
+
+export interface RatingSummary {
+  average: number | null;
+  count: number;
 }
 
 export interface PublicCustomer {
@@ -50,6 +89,11 @@ export interface PublicCustomer {
   card_token: string;
   marketing_opt_in: boolean;
   opted_out_at?: string | null;
+  points_balance?: number;
+  stamps_balance?: number;
+  wallet_balance_inr?: number;
+  current_tier?: string;
+  referral_code?: string;
 }
 
 export interface PublicWebsite {
@@ -254,6 +298,10 @@ export async function renderCustomerCardPage(opts: {
   shop: PublicShop;
   customer: PublicCustomer;
   pointsBalance: number;
+  stampsBalance?: number;
+  walletBalance?: number;
+  passes?: PublicPass[];
+  recentLedger?: Array<{ points: number; stamps_delta?: number; wallet_delta?: number; type: string; note: string; created_at: string; expires_at?: string | null }>;
   rewards: PublicReward[];
   baseUrl: string;
   lang: LangCode;
@@ -261,13 +309,21 @@ export async function renderCustomerCardPage(opts: {
 }): Promise<string> {
   const m = getMessages(opts.lang);
   const firstName = opts.customer.name.trim().split(/\s+/)[0] || opts.customer.name;
+  const stamps = opts.stampsBalance ?? 0;
+  const wallet = opts.walletBalance ?? 0;
+  const lcfg = opts.shop.loyalty_config;
+  const stampEnabled = Boolean(lcfg?.stampCard?.enabled);
+  const totalStamps = Math.max(3, Math.min(30, Number(lcfg?.stampCard?.totalStamps ?? 8)));
+  const stampColor = lcfg?.stampCard?.cardColor || opts.shop.settings?.accent || opts.shop.theme?.primary || '#0B6B5D';
   const activeRewards = opts.rewards
-    .filter((r) => r.active)
+    .filter((r) => r.active !== false)
     .sort((a, b) => a.points_cost - b.points_cost);
 
-  const nextReward = activeRewards.find((r) => r.points_cost > opts.pointsBalance) ?? activeRewards[0];
+  const nextReward = activeRewards.find((r) => (r.cost_type === 'stamps' ? (r.stamps_cost ?? 0) > stamps : r.points_cost > opts.pointsBalance)) ?? activeRewards[0];
   const progressPct = nextReward
-    ? Math.min(100, Math.round((opts.pointsBalance / Math.max(1, nextReward.points_cost)) * 100))
+    ? nextReward.cost_type === 'stamps'
+      ? Math.min(100, Math.round((stamps / Math.max(1, nextReward.stamps_cost ?? 1)) * 100))
+      : Math.min(100, Math.round((opts.pointsBalance / Math.max(1, nextReward.points_cost)) * 100))
     : 100;
   const cardUrl = `${opts.baseUrl.replace(/\/$/, '')}/c/${encodeURIComponent(opts.customer.card_token)}`;
   const qrSvg = await renderQrSvg(cardUrl);
@@ -276,30 +332,84 @@ export async function renderCustomerCardPage(opts: {
   const waLink = waNumber
     ? buildWhatsAppLink(waNumber, `Hi ${opts.shop.name}! (${handle}) My name is ${firstName}.`)
     : '#';
-  const refUrl = `${opts.baseUrl.replace(/\/$/, '')}/${encodeURIComponent(handle)}/join?ref=${encodeURIComponent(opts.customer.card_token)}`;
+  const refParam = opts.customer.referral_code || opts.customer.card_token;
+  const refUrl = `${opts.baseUrl.replace(/\/$/, '')}/${encodeURIComponent(handle)}/join?ref=${encodeURIComponent(refParam)}`;
   const referWaLink = `https://wa.me/?text=${encodeURIComponent(`Join ${opts.shop.name} rewards and earn bonus points: ${refUrl}`)}`;
 
   const progressText = nextReward
-    ? opts.pointsBalance >= nextReward.points_cost
-      ? m.rewardUnlocked
-      : `${nextReward.points_cost - opts.pointsBalance} ${m.pointsNeeded} ${nextReward.title}`
+    ? nextReward.cost_type === 'stamps'
+      ? stamps >= (nextReward.stamps_cost ?? 1)
+        ? m.rewardUnlocked
+        : `${(nextReward.stamps_cost ?? 1) - stamps} stamps left for ${nextReward.title}`
+      : opts.pointsBalance >= nextReward.points_cost
+        ? m.rewardUnlocked
+        : `${nextReward.points_cost - opts.pointsBalance} ${m.pointsNeeded} ${nextReward.title}`
+    : '';
+
+  const expiringSoon = (opts.recentLedger ?? []).find(
+    (l) => l.points > 0 && l.expires_at && new Date(l.expires_at).getTime() - Date.now() < 30 * 86400 * 1000 && new Date(l.expires_at).getTime() > Date.now(),
+  );
+
+  const stampGridHtml = stampEnabled
+    ? `<div class="card" style="border-top:4px solid ${escapeHtml(stampColor)}">
+        <div class="row" style="margin-bottom:10px">
+          <h2 style="margin:0">Stamp Card</h2>
+          <span class="pill pill-primary">${stamps % totalStamps} / ${totalStamps}</span>
+        </div>
+        <div class="stamp-grid">
+          ${Array.from({ length: totalStamps }, (_, idx) => {
+            const filled = idx < (stamps >= totalStamps && stamps % totalStamps === 0 ? totalStamps : stamps % totalStamps);
+            return `<div class="stamp-dot${filled ? ' filled' : ''}" style="${filled ? `background:${escapeHtml(stampColor)};border-color:${escapeHtml(stampColor)};color:#fff` : ''}">${filled ? '★' : idx + 1}</div>`;
+          }).join('')}
+        </div>
+      </div>`
+    : '';
+
+  const passesHtml = (opts.passes ?? []).length > 0
+    ? `<div class="card">
+        <h2>Active Session Passes</h2>
+        ${(opts.passes ?? []).map((p) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <strong>${escapeHtml(p.title)}</strong>
+          <span class="pill pill-success">${p.remaining_sessions} / ${p.total_sessions} left</span>
+        </div>`).join('')}
+      </div>`
+    : '';
+
+  const historyHtml = (opts.recentLedger ?? []).length > 0
+    ? `<div class="card">
+        <h2>Recent Activity</h2>
+        ${(opts.recentLedger ?? []).map((row) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border);font-size:14px">
+          <div>
+            <strong>${escapeHtml(row.note || row.type)}</strong>
+            <div class="caption">${escapeHtml(row.created_at.slice(0, 10))}</div>
+          </div>
+          <span class="pill ${row.points >= 0 ? 'pill-success' : 'pill-neutral'}">${row.points >= 0 ? '+' : ''}${row.points} pts${row.stamps_delta ? ` · +${row.stamps_delta} ★` : ''}${row.wallet_delta ? ` · ₹${row.wallet_delta}` : ''}</span>
+        </div>`).join('')}
+      </div>`
     : '';
 
   return pageShell({
     title: `${firstName} — ${opts.shop.name}`,
     lang: opts.lang,
-    accentColor: opts.shop.settings?.accent ?? opts.shop.theme?.primary,
+    accentColor: stampColor,
     footerRefSlug: handle,
     madeWithText: m.madeWithLustre,
     body: `
       <div class="row" style="margin-bottom:12px">
-        <span class="badge">${escapeHtml(opts.shop.name)}</span>
+        <a class="badge" href="/${encodeURIComponent(handle)}?lang=${escapeHtml(opts.lang)}">← ${escapeHtml(opts.shop.name)}</a>
         ${langLinks(`/c/${encodeURIComponent(opts.customer.card_token)}`, opts.lang)}
       </div>
       ${opts.notice ? `<div class="warn">${escapeHtml(opts.notice)}</div>` : ''}
+      ${expiringSoon ? `<div class="warn">Heads up: ${expiringSoon.points} points expire on ${escapeHtml(expiringSoon.expires_at!.slice(0, 10))}.</div>` : ''}
       <div class="card">
-        <p class="muted" style="margin:0">${escapeHtml(m.hiCustomer)}, ${escapeHtml(firstName)}</p>
-        <div class="points">${opts.pointsBalance} <span style="font-size:18px;font-weight:600">pts</span></div>
+        <div class="row">
+          <p class="muted" style="margin:0">${escapeHtml(m.hiCustomer)}, ${escapeHtml(firstName)}</p>
+          ${opts.customer.current_tier ? `<span class="pill pill-primary">${escapeHtml(opts.customer.current_tier)} Member</span>` : ''}
+        </div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-top:6px">
+          <div class="points">${opts.pointsBalance} <span style="font-size:18px;font-weight:600">pts</span></div>
+          ${wallet > 0 ? `<div class="pill pill-success" style="font-size:16px">Wallet: &#8377;${Math.round(wallet)}</div>` : ''}
+        </div>
         <p class="muted" style="margin:4px 0">${escapeHtml(m.pointsBalance)}</p>
         ${nextReward ? `
           <div style="margin-top:12px">
@@ -309,9 +419,11 @@ export async function renderCustomerCardPage(opts: {
           </div>` : ''}
         <div style="margin-top:14px;display:grid;gap:10px">
           ${waNumber ? `<a class="btn btn-wa" href="${escapeHtml(waLink)}" rel="noopener noreferrer">${escapeHtml(m.sayHiWhatsapp)}</a>` : ''}
-          <a class="btn btn-outline" href="${escapeHtml(referWaLink)}" rel="noopener noreferrer">${escapeHtml(m.referFriend)}</a>
+          <a class="btn btn-outline" href="${escapeHtml(referWaLink)}" rel="noopener noreferrer">${escapeHtml(m.referFriend)} (${escapeHtml(refParam)})</a>
         </div>
       </div>
+      ${stampGridHtml}
+      ${passesHtml}
       <div class="card" style="text-align:center">
         <h2>${escapeHtml(m.personalQrTitle)}</h2>
         <div class="qr-box">${qrSvg}</div>
@@ -319,11 +431,19 @@ export async function renderCustomerCardPage(opts: {
       </div>
       ${activeRewards.length > 0 ? `<div class="card">
         <h2>${escapeHtml(m.rewardsList)}</h2>
-        ${activeRewards.map((r) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--border)">
-          <span>${escapeHtml(r.title)}</span>
-          <span class="badge">${r.points_cost} pts</span>
-        </div>`).join('')}
+        ${activeRewards.map((r) => {
+          const costBadge = r.cost_type === 'stamps'
+            ? `${r.stamps_cost ?? 1} stamps`
+            : r.cost_type === 'wallet'
+              ? `₹${r.wallet_cost_inr ?? 0}`
+              : `${r.points_cost} pts`;
+          return `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--border)">
+            <div><strong>${escapeHtml(r.title)}</strong>${r.description ? `<div class="caption">${escapeHtml(r.description)}</div>` : ''}</div>
+            <span class="badge">${escapeHtml(costBadge)}</span>
+          </div>`;
+        }).join('')}
       </div>` : ''}
+      ${historyHtml}
       <div class="card">
         <p class="muted" style="margin-top:0">${escapeHtml(m.addToHomeHint)}</p>
         <div style="display:grid;gap:8px">
@@ -343,6 +463,111 @@ export async function renderCustomerCardPage(opts: {
           </form>
         </div>
       </div>`,
+  });
+}
+
+export function renderReviewSubmissionPage(opts: {
+  shop: PublicShop;
+  lang: LangCode;
+  submitted?: boolean;
+}): string {
+  const m = getMessages(opts.lang);
+  const handle = getShopHandle(opts.shop);
+  return pageShell({
+    title: `Rate ${opts.shop.name}`,
+    lang: opts.lang,
+    accentColor: opts.shop.settings?.accent ?? opts.shop.theme?.primary,
+    footerRefSlug: handle,
+    madeWithText: m.madeWithLustre,
+    body: `
+      <div style="margin-bottom:12px">
+        <a class="badge" href="/${encodeURIComponent(handle)}?lang=${escapeHtml(opts.lang)}">← ${escapeHtml(opts.shop.name)}</a>
+      </div>
+      <div class="card">
+        <h1>Rate ${escapeHtml(opts.shop.name)}</h1>
+        ${opts.submitted
+          ? `<div class="pill pill-success" style="margin-bottom:12px">Thank you! Your review has been received and will appear once approved by the owner.</div>
+             <a class="btn" href="/${encodeURIComponent(handle)}?lang=${escapeHtml(opts.lang)}">Back to ${escapeHtml(opts.shop.name)}</a>`
+          : `<p class="muted">Share your experience with future customers. Reviews appear on the website after owner approval.</p>
+             <form method="post" action="/api/review">
+               <input type="hidden" name="shop_id" value="${escapeHtml(opts.shop.id)}">
+               <input type="hidden" name="shop_handle" value="${escapeHtml(handle)}">
+               <input type="hidden" name="lang" value="${escapeHtml(opts.lang)}">
+               <input type="text" name="website_url" style="display:none" tabindex="-1" autocomplete="off">
+               <label for="rv-rating">Your Rating (1 to 5 stars)</label>
+               <select id="rv-rating" name="rating">
+                 <option value="5">★★★★★ (5) Excellent</option>
+                 <option value="4">★★★★☆ (4) Great</option>
+                 <option value="3">★★★☆☆ (3) Good</option>
+                 <option value="2">★★☆☆☆ (2) Fair</option>
+                 <option value="1">★☆☆☆☆ (1) Needs improvement</option>
+               </select>
+               <label for="rv-name">${escapeHtml(m.yourName)}</label>
+               <input id="rv-name" name="name" type="text" required maxlength="80" placeholder="Your name">
+               <label for="rv-comment">Review details (optional)</label>
+               <textarea id="rv-comment" name="comment" rows="3" maxlength="600" placeholder="What did you love most?"></textarea>
+               <div style="margin-top:14px">
+                 <button type="submit" class="btn">Submit Review</button>
+               </div>
+             </form>`}
+      </div>`,
+  });
+}
+
+export async function renderShopRewardsPortalPage(opts: {
+  shop: PublicShop;
+  rewards: PublicReward[];
+  baseUrl: string;
+  lang: LangCode;
+  notice?: string;
+}): Promise<string> {
+  const m = getMessages(opts.lang);
+  const handle = getShopHandle(opts.shop);
+  const lcfg = opts.shop.loyalty_config;
+  const joinUrl = `${opts.baseUrl.replace(/\/$/, '')}/${encodeURIComponent(handle)}/join`;
+  const qrSvg = await renderQrSvg(joinUrl);
+  const ptDesc = lcfg?.points?.mode === 'spend'
+    ? `Earn ${lcfg.points.pointsPer100Inr ?? 10} points per ₹100 spent`
+    : `Earn ${lcfg?.points?.pointsPerVisit ?? 1} point(s) every visit`;
+  const stampDesc = lcfg?.stampCard?.enabled
+    ? `Collect ${lcfg.stampCard.totalStamps ?? 8} stamps on your card for milestone treats`
+    : '';
+  const cashbackDesc = lcfg?.cashback?.enabled
+    ? `Get ${lcfg.cashback.percent ?? 3}% cashback wallet credit on eligible bills`
+    : '';
+
+  return pageShell({
+    title: `${opts.shop.name} — Loyalty & Rewards`,
+    lang: opts.lang,
+    accentColor: opts.shop.settings?.accent ?? opts.shop.theme?.primary,
+    footerRefSlug: handle,
+    madeWithText: m.madeWithLustre,
+    body: `
+      <div style="margin-bottom:12px">
+        <a class="badge" href="/${encodeURIComponent(handle)}?lang=${escapeHtml(opts.lang)}">← ${escapeHtml(opts.shop.name)}</a>
+      </div>
+      ${opts.notice ? `<div class="warn">${escapeHtml(opts.notice)}</div>` : ''}
+      <div class="card">
+        <h1>${escapeHtml(opts.shop.name)} Rewards</h1>
+        <p class="muted">${escapeHtml([ptDesc, stampDesc, cashbackDesc].filter(Boolean).join(' · '))}</p>
+        <div class="qr-box" style="margin:10px 0">${qrSvg}</div>
+        <a class="btn" href="${escapeHtml(joinUrl)}">${escapeHtml(m.joinRewardsCta)}</a>
+      </div>
+      <div class="card">
+        <h2>Already a member? View your card</h2>
+        <form method="post" action="/${encodeURIComponent(handle)}/rewards">
+          <label for="rw-phone">10-digit Mobile Number</label>
+          <input id="rw-phone" name="phone" type="tel" required inputmode="tel" maxlength="16" placeholder="98300 11223">
+          <div style="margin-top:12px"><button class="btn btn-outline" type="submit">Open My Digital Card</button></div>
+        </form>
+      </div>
+      ${opts.rewards.length > 0 ? `<div class="card">
+        <h2>Rewards Catalogue</h2>
+        ${opts.rewards.map((r) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <strong>${escapeHtml(r.title)}</strong>
+          <span class="pill pill-primary">${r.cost_type === 'stamps' ? `${r.stamps_cost ?? 1} stamps` : `${r.points_cost} pts`}</span>
+        </div>`).join('')}
+      </div>` : ''}`,
   });
 }
 
@@ -410,8 +635,11 @@ export async function renderPublicShopWebsite(opts: {
   groups?: PublicItemGroup[];
   items?: PublicItem[];
   media?: PublicMediaItem[];
+  reviews?: PublicReview[];
+  ratingSummary?: RatingSummary;
   baseUrl: string;
   lang: LangCode;
+  subPageFocus?: string;
 }): Promise<string> {
   const m = getMessages(opts.lang);
   const base = opts.baseUrl.replace(/\/$/, '');
@@ -427,10 +655,13 @@ export async function renderPublicShopWebsite(opts: {
     groups: opts.groups ?? [],
     items: opts.items ?? [],
     media: opts.media ?? [],
+    reviews: opts.reviews ?? [],
+    ratingSummary: opts.ratingSummary ?? { average: null, count: 0 },
     baseUrl: opts.baseUrl,
     lang: opts.lang,
     qrSvg,
     openNow,
+    subPageFocus: opts.subPageFocus,
   });
 
   return pageShell({

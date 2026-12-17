@@ -13,7 +13,6 @@
     "/styles.css",
     "/_headers",
     "/_redirects",
-    "/favicon.ico",
-    "/robots.txt"
+    "/favicon.ico"
   ]
 }

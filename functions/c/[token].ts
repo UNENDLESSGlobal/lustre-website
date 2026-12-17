@@ -3,6 +3,7 @@ import {
   renderCustomerCardPage,
   renderNotFoundPage,
   type PublicCustomer,
+  type PublicPass,
   type PublicReward,
   type PublicShop,
 } from '../_lib/render_public.ts';
@@ -37,7 +38,7 @@ export async function onRequestGet(ctx: {
     });
   }
 
-  const [shopRes, rewardsRes, ledgerRes] = await Promise.all([
+  const [shopRes, rewardsRes, ledgerRes, passesRes] = await Promise.all([
     supabaseServiceFetch<PublicShop[]>(
       ctx.env,
       `shops?id=eq.${encodeURIComponent(customer.shop_id)}&status=eq.active&limit=1`,
@@ -46,9 +47,13 @@ export async function onRequestGet(ctx: {
       ctx.env,
       `rewards?shop_id=eq.${encodeURIComponent(customer.shop_id)}&active=eq.true&order=sort.asc`,
     ),
-    supabaseServiceFetch<Array<{ points: number }>>(
+    supabaseServiceFetch<Array<{ points: number; stamps_delta?: number; wallet_delta?: number; type: string; note: string; created_at: string; expires_at?: string | null }>>(
       ctx.env,
-      `ledger?customer_id=eq.${encodeURIComponent(customer.id)}&select=points`,
+      `ledger?customer_id=eq.${encodeURIComponent(customer.id)}&order=created_at.desc&limit=30`,
+    ),
+    supabaseServiceFetch<PublicPass[]>(
+      ctx.env,
+      `loyalty_passes?customer_id=eq.${encodeURIComponent(customer.id)}&status=eq.active&order=created_at.desc`,
     ),
   ]);
 
@@ -60,16 +65,20 @@ export async function onRequestGet(ctx: {
     });
   }
 
-  const pointsBalance = (ledgerRes.data ?? []).reduce(
-    (sum, r) => sum + (Number(r.points) || 0),
-    0,
-  );
+  const entries = ledgerRes.data ?? [];
+  const pointsBalance = customer.points_balance ?? entries.reduce((sum, r) => sum + (Number(r.points) || 0), 0);
+  const stampsBalance = customer.stamps_balance ?? entries.reduce((sum, r) => sum + (Number(r.stamps_delta) || 0), 0);
+  const walletBalance = customer.wallet_balance_inr ?? entries.reduce((sum, r) => sum + (Number(r.wallet_delta) || 0), 0);
   const baseUrl = getPublicBaseUrl(ctx.env, url.origin);
 
   const html = await renderCustomerCardPage({
     shop,
     customer,
     pointsBalance,
+    stampsBalance,
+    walletBalance,
+    passes: passesRes.data ?? [],
+    recentLedger: entries.slice(0, 8),
     rewards: rewardsRes.data ?? [],
     baseUrl,
     lang,

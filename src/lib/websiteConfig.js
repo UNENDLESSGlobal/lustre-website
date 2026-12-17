@@ -235,6 +235,9 @@ export function sanitizeWebsiteConfig(raw, businessType = 'other', fallbackAccen
       title: capString(s.title, 80, capString(s.id, 48, 'Section')),
       enabled: sanitizeBool(s.enabled, true),
       type: s.type === 'custom' ? 'custom' : 'builtin',
+      variant: ['grid', 'list', 'tabs', 'carousel', 'wall'].includes(String(s.variant))
+        ? String(s.variant)
+        : undefined,
     }))
     .filter((s) => s.id.length > 0)
     .slice(0, 24);
@@ -263,6 +266,14 @@ export function sanitizeWebsiteConfig(raw, businessType = 'other', fallbackAccen
     .filter((c) => c.id.length > 0)
     .slice(0, 12);
 
+  const cornerRaw = capString(themeRaw.cornerStyle, 16, bizTpl === 'salon' ? 'pill' : bizTpl === 'repair' || bizTpl === 'boutique' ? 'sharp' : 'rounded');
+  const cornerStyle = ['pill', 'rounded', 'sharp'].includes(cornerRaw) ? cornerRaw : 'rounded';
+  const btnRaw = capString(themeRaw.buttonStyle, 16, 'solid');
+  const buttonStyle = ['solid', 'outline', 'soft'].includes(btnRaw) ? btnRaw : 'solid';
+  const annRaw = obj.announcementBar && typeof obj.announcementBar === 'object' ? obj.announcementBar : {};
+  const hvRaw = capString(brandingRaw.heroVariant, 16, 'split');
+  const heroVariant = ['split', 'full_bleed', 'video', 'gradient'].includes(hvRaw) ? hvRaw : 'split';
+
   return {
     version: 2,
     businessTemplate: bizTpl,
@@ -272,6 +283,14 @@ export function sanitizeWebsiteConfig(raw, businessType = 'other', fallbackAccen
       accentColor: resolvedAccent,
       fontPairing,
       darkMode: sanitizeBool(themeRaw.darkMode, false),
+      cornerStyle,
+      buttonStyle,
+    },
+    announcementBar: {
+      enabled: sanitizeBool(annRaw.enabled, false),
+      text: capString(annRaw.text, 140),
+      linkLabel: capString(annRaw.linkLabel, 40),
+      linkUrl: sanitizeSafeUrl(annRaw.linkUrl),
     },
     branding: {
       logoUrl: sanitizeSafeUrl(brandingRaw.logoUrl),
@@ -279,6 +298,7 @@ export function sanitizeWebsiteConfig(raw, businessType = 'other', fallbackAccen
       shareImageUrl: sanitizeSafeUrl(brandingRaw.shareImageUrl),
       heroCoverMediaId: capString(brandingRaw.heroCoverMediaId, 64),
       heroCoverUrl: sanitizeSafeUrl(brandingRaw.heroCoverUrl),
+      heroVariant,
       heroTagline: capString(brandingRaw.heroTagline, 160),
       ctaLabel: capString(brandingRaw.ctaLabel, 48),
     },
@@ -325,6 +345,15 @@ export function sanitizeWebsiteConfig(raw, businessType = 'other', fallbackAccen
     deliveryMinOrder: capString(obj.deliveryMinOrder, 80),
     sizeGuideNote: capString(obj.sizeGuideNote, 500),
     pharmacyLicence: capString(obj.pharmacyLicence, 80),
+    pharmacistName: capString(obj.pharmacistName, 80),
+    pharmacistRegNo: capString(obj.pharmacistRegNo, 80),
+    grievanceContact: capString(obj.grievanceContact, 120),
+    is24x7: sanitizeBool(obj.is24x7, false),
+    policiesText: capString(obj.policiesText, 600),
+    trustMetrics: (Array.isArray(obj.trustMetrics) ? obj.trustMetrics : []).filter((x) => x && typeof x === 'object').map((x) => ({ value: capString(x.value, 24), label: capString(x.label, 48) })).filter((x) => Boolean(x.value && x.label)).slice(0, 6),
+    features: (Array.isArray(obj.features) ? obj.features : []).filter((x) => x && typeof x === 'object').map((x) => ({ title: capString(x.title, 60), subtitle: capString(x.subtitle, 160) })).filter((x) => Boolean(x.title)).slice(0, 8),
+    processSteps: (Array.isArray(obj.processSteps) ? obj.processSteps : []).filter((x) => x && typeof x === 'object').map((x) => ({ title: capString(x.title, 60), description: capString(x.description, 160) })).filter((x) => Boolean(x.title)).slice(0, 6),
+    beforeAfter: (Array.isArray(obj.beforeAfter) ? obj.beforeAfter : []).filter((x) => x && typeof x === 'object').map((x) => ({ label: capString(x.label, 60), beforeMediaId: capString(x.beforeMediaId, 64), afterMediaId: capString(x.afterMediaId, 64), beforeUrl: sanitizeSafeUrl(x.beforeUrl), afterUrl: sanitizeSafeUrl(x.afterUrl) })).filter((x) => Boolean((x.beforeMediaId || x.beforeUrl) && (x.afterMediaId || x.afterUrl))).slice(0, 6),
     tuitionConsentConfirmed: sanitizeBool(obj.tuitionConsentConfirmed, false),
     testimonials: (Array.isArray(obj.testimonials) ? obj.testimonials : [])
       .filter((x) => x && typeof x === 'object')
