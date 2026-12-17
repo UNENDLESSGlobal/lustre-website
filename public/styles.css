@@ -161,7 +161,7 @@ h3 {
   border-color: var(--border);
 }
 .btn-secondary { background: var(--primary-soft); color: var(--primary-dark); border-color: transparent; }
-.btn-wa { background: #128C7E; color: #fff; }
+.btn-wa { background: #0E6F64; color: #fff; }
 .btn-sm { min-height: 40px; padding: 8px 16px; font-size: 14px; width: auto; }
 
 label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
@@ -418,7 +418,7 @@ body.shop-page-bold { background: #0F172A; color: #F8FAFC; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #128C7E;
+  background: #0E6F64;
   color: #fff;
   padding: 12px 18px;
   border-radius: 9999px;
@@ -571,6 +571,7 @@ footer {
   color: var(--muted);
 }
 footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+.shop-page-dark footer a, .shop-page-bold footer a { color: #F8FAFC; }
 
 /* ---------- Agency Platform Additions ---------- */
 .skip-link {
@@ -882,7 +883,7 @@ footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
   color: var(--ink);
   background: var(--surface-alt);
 }
-.msb-wa { background: #128C7E; color: #fff; }
+.msb-wa { background: #0E6F64; color: #fff; }
 .msb-primary { background: var(--primary); color: var(--primary-ink, #fff); }
 @media (min-width: 768px) { .mobile-sticky-bar { display: none; } }
 @media (max-width: 767px) { .fab-wa { display: none; } }

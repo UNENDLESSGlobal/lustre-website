@@ -854,8 +854,8 @@ export function renderShopBodyV2(opts: {
           const showTabs = groupedBlocks.length > 1 && (variant === 'tabs' || isFood || tpl === 'salon' || tpl === 'grocery');
           const tabBar = showTabs
             ? `<div class="cat-tabs" role="tablist" aria-label="Categories">
-                <button type="button" class="cat-tab active" data-cat-filter="all">All</button>
-                ${groupedBlocks.map((gb) => `<button type="button" class="cat-tab" data-cat-filter="${escapeHtml(gb.id)}">${escapeHtml(gb.name)}</button>`).join('')}
+                <button type="button" role="tab" aria-selected="true" class="cat-tab active" data-cat-filter="all">All</button>
+                ${groupedBlocks.map((gb) => `<button type="button" role="tab" aria-selected="false" class="cat-tab" data-cat-filter="${escapeHtml(gb.id)}">${escapeHtml(gb.name)}</button>`).join('')}
               </div>`
             : '';
 
@@ -887,7 +887,7 @@ export function renderShopBodyV2(opts: {
                   <div style="display:flex;gap:10px;min-width:0;flex:1">
                     ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(it.name)}" loading="lazy" width="60" height="60" style="width:60px;height:60px;border-radius:12px;object-fit:cover;flex:0 0 auto" onerror="this.onerror=null;this.src='${NEUTRAL_MEDIA_PLACEHOLDER}'">` : ''}
                     <div style="min-width:0">
-                      <div style="font-weight:700">${veg ? `<span class="diet-dot ${veg === 'nonveg' ? 'nonveg' : veg === 'egg' ? 'egg' : ''}" aria-label="${escapeHtml(veg)}"></span>` : ''}${escapeHtml(it.name)}</div>
+                      <div style="font-weight:700">${veg ? `<span class="diet-dot ${veg === 'nonveg' ? 'nonveg' : veg === 'egg' ? 'egg' : ''}" role="img" aria-label="${escapeHtml(veg)}"></span>` : ''}${escapeHtml(it.name)}</div>
                       ${it.description ? `<p class="caption" style="margin:3px 0">${escapeHtml(it.description)}</p>` : ''}
                       ${dur ? `<span class="caption">${escapeHtml(dur)}</span>` : ''}
                       ${timing || mode ? `<div class="caption">${escapeHtml([timing, mode].filter(Boolean).join(' · '))}</div>` : ''}
@@ -913,7 +913,7 @@ export function renderShopBodyV2(opts: {
         const days = Array.from(new Set(cfg.timetable.map((s) => s.day).filter(Boolean)));
         return `<section class="card sec-main reveal" id="sec-timetable">
           <h2>${escapeHtml(secTitle)}</h2>
-          ${days.length > 1 ? `<div class="cat-tabs" role="tablist">${days.map((d, idx) => `<button type="button" class="cat-tab${idx === 0 ? ' active' : ''}" data-day-filter="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join('')}<button type="button" class="cat-tab" data-day-filter="all">All</button></div>` : ''}
+          ${days.length > 1 ? `<div class="cat-tabs" role="tablist" aria-label="Days">${days.map((d, idx) => `<button type="button" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" class="cat-tab${idx === 0 ? ' active' : ''}" data-day-filter="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join('')}<button type="button" role="tab" aria-selected="false" class="cat-tab" data-day-filter="all">All</button></div>` : ''}
           ${cfg.timetable.length > 0
             ? `<div style="overflow-x:auto"><table class="timetable-table"><thead><tr><th>Day</th><th>Time</th><th>Session</th><th>Notes</th></tr></thead><tbody>${cfg.timetable.map((slot) => `<tr data-slot-day="${escapeHtml(slot.day)}"><td>${escapeHtml(slot.day)}</td><td><strong>${escapeHtml(slot.time)}</strong></td><td>${escapeHtml(slot.title)}</td><td>${escapeHtml(slot.note)}</td></tr>`).join('')}</tbody></table></div>`
             : `<p style="margin:0;white-space:pre-line">${escapeHtml(legacyTt)}</p>`}
