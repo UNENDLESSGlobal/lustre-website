@@ -1,4 +1,4 @@
-import { getBusinessType } from '../../src/features/business-types/registry.ts';
+import { getBusinessType } from '../_lib/business_registry.ts';
 import { normalizeLang } from '../_lib/i18n.ts';
 import { isShopIdentifier } from '../_lib/public_id.ts';
 import {

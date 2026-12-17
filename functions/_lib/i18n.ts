@@ -1,6 +1,6 @@
-import en from '../../src/i18n/en.json' with { type: 'json' };
-import hi from '../../src/i18n/hi.json' with { type: 'json' };
-import bn from '../../src/i18n/bn.json' with { type: 'json' };
+import en from './i18n_en.ts';
+import hi from './i18n_hi.ts';
+import bn from './i18n_bn.ts';
 
 export type LangCode = 'en' | 'hi' | 'bn';
 

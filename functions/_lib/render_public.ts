@@ -1,4 +1,4 @@
-import { getBusinessType } from '../../src/features/business-types/registry.ts';
+import { getBusinessType } from './business_registry.ts';
 import QRCode from 'qrcode';
 import { escapeHtml, pageShell, safeExternalUrl } from './html.ts';
 import { getMessages, type LangCode } from './i18n.ts';
