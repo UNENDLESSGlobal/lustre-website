@@ -25,6 +25,9 @@ export function pageShell(opts: {
   lang?: string;
   headExtra?: string;
   accentColor?: string;
+  faviconUrl?: string;
+  wrapClass?: string;
+  bodyClass?: string;
   body: string;
   footerExtra?: string;
   footerRefSlug?: string;
@@ -36,6 +39,9 @@ export function pageShell(opts: {
   const primary = /^#[0-9A-Fa-f]{6}$/.test(opts.accentColor ?? '')
     ? opts.accentColor!
     : '#0B6B5D';
+  const safeFavicon = safeExternalUrl(opts.faviconUrl);
+  const wrapCls = escapeHtml(opts.wrapClass ?? 'wrap');
+  const bodyCls = opts.bodyClass ? ` class="${escapeHtml(opts.bodyClass)}"` : '';
   const refQuery = opts.footerRefSlug
     ? `/?ref=${encodeURIComponent(opts.footerRefSlug)}`
     : '/';
@@ -50,12 +56,13 @@ export function pageShell(opts: {
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${title}</title>
   ${desc ? `<meta name="description" content="${desc}">` : ''}
+  ${safeFavicon ? `<link rel="icon" href="${escapeHtml(safeFavicon)}">` : ''}
   <link rel="stylesheet" href="/styles.css">
   <style>:root{--primary:${primary}}</style>
   ${opts.headExtra ?? ''}
 </head>
-<body>
-  <main class="wrap">
+<body${bodyCls}>
+  <main class="${wrapCls}">
     ${opts.body}
       <footer>
       ${opts.footerExtra ?? ''}

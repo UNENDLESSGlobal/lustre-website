@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import LoadingState from '../components/LoadingState'
-import NotFound from './NotFound'
+import { sanitizeWebsiteConfig } from '../lib/websiteConfig'
 import { supabase, supabaseConfigError } from '../lib/supabase'
+import '../styles/shopTemplates.css'
+import NotFound from './NotFound'
 
 const RESERVED_WORDS = new Set([
   'admin',
@@ -54,15 +56,15 @@ function parseYoutubeEmbedUrl(raw) {
 
 const ITEMS_LABEL_BY_TYPE = {
   restaurant: 'Menu',
-  cafe: 'Menu',
+  cafe: 'Café Menu',
   salon: 'Services',
-  gym: 'Plans',
+  gym: 'Membership Plans',
   grocery: 'Products',
-  boutique: 'Catalog',
-  repair: 'Services',
-  tuition: 'Courses',
-  pharmacy: 'Offers',
-  other: 'Items',
+  boutique: 'Collections',
+  repair: 'Repair Services',
+  tuition: 'Courses & Batches',
+  pharmacy: 'OTC Categories',
+  other: 'Catalog',
 }
 
 const ITEMS_PAGE_BY_TYPE = {
@@ -97,6 +99,8 @@ export default function ShopPage() {
     bundle: null,
   })
   const [selectedCategoryId, setSelectedCategoryId] = useState('all')
+  const [quoteDevice, setQuoteDevice] = useState('')
+  const [quoteIssue, setQuoteIssue] = useState('')
 
   const identifier = (shopId || '').trim().toLowerCase()
   const subPage = (page || '').trim().toLowerCase()
@@ -162,21 +166,71 @@ export default function ShopPage() {
   const shop = bundle?.shop
   const website = bundle?.website
   const categories = useMemo(() => bundle?.categories || [], [bundle])
-  const items = useMemo(() => bundle?.items || [], [bundle])
+  const rawItems = useMemo(() => bundle?.items || [], [bundle])
   const rewards = useMemo(() => bundle?.rewards || [], [bundle])
-  const media = useMemo(() => bundle?.media || [], [bundle])
+  const rawMedia = useMemo(() => bundle?.media || [], [bundle])
+
+  const cfg = useMemo(
+    () =>
+      sanitizeWebsiteConfig(
+        website?.config ?? website?.published_config ?? website?.draft_config ?? {
+          businessTemplate: shop?.business_type || 'other',
+          theme: {
+            stylePreset: website?.template || 'warm',
+            accentColor: shop?.settings?.accent || shop?.theme?.primary || '#0B6B5D',
+          },
+          branding: {
+            logoUrl: shop?.logo_url || '',
+            faviconUrl: website?.favicon_url || '',
+            shareImageUrl: website?.share_image_url || '',
+          },
+          sections: website?.sections,
+        },
+        shop?.business_type || 'other',
+        shop?.settings?.accent || shop?.theme?.primary || '#0B6B5D',
+      ),
+    [shop, website],
+  )
+
+  const tpl = cfg.businessTemplate
+  const isTuition = tpl === 'tuition'
+  const isPharmacy = tpl === 'pharmacy'
+  const isFood = tpl === 'restaurant' || tpl === 'cafe'
+  const hiddenSet = useMemo(() => new Set(cfg.hiddenItemIds || []), [cfg.hiddenItemIds])
+
+  const media = useMemo(
+    () =>
+      rawMedia
+        .filter((m) => !hiddenSet.has(m.id))
+        .filter(
+          (m) =>
+            !isTuition ||
+            m.kind !== 'image' ||
+            m.section === 'logo' ||
+            cfg.tuitionConsentConfirmed,
+        ),
+    [rawMedia, hiddenSet, isTuition, cfg.tuitionConsentConfirmed],
+  )
+
+  const items = useMemo(
+    () => rawItems.filter((it) => !hiddenSet.has(it.id) && it.is_available !== false),
+    [rawItems, hiddenSet],
+  )
 
   const heroImage = useMemo(
     () =>
-      media.find(
-        (m) => m.section === 'hero' && m.kind === 'image' && m.source_type !== 'youtube',
-      ),
-    [media],
+      media.find((m) => m.id === cfg.branding.heroCoverMediaId && m.kind === 'image') ||
+      media.find((m) => m.section === 'hero' && m.kind === 'image' && m.source_type !== 'youtube'),
+    [media, cfg.branding.heroCoverMediaId],
   )
   const galleryMediaImages = useMemo(
     () =>
       media.filter(
-        (m) => m.kind === 'image' && m.section !== 'hero' && m.source_type !== 'youtube',
+        (m) =>
+          m.kind === 'image' &&
+          m.section !== 'hero' &&
+          m.section !== 'logo' &&
+          m.source_type !== 'youtube',
       ),
     [media],
   )
@@ -187,15 +241,15 @@ export default function ShopPage() {
         (m) =>
           m.source_type !== 'youtube' &&
           (m.is_downloadable ||
+            m.kind === 'document' ||
             m.section === 'downloads' ||
-            (m.kind === 'document' && m.section === 'menu')),
+            m.section === 'menu'),
       ),
     [media],
   )
 
-  const businessType = shop?.business_type || shop?.category || 'other'
-  const itemsLabel = ITEMS_LABEL_BY_TYPE[businessType] || 'Menu'
-  const itemsPageSlug = ITEMS_PAGE_BY_TYPE[businessType]
+  const itemsLabel = ITEMS_LABEL_BY_TYPE[tpl] || 'Catalog'
+  const itemsPageSlug = ITEMS_PAGE_BY_TYPE[tpl]
   const canonicalHandle = shop?.username || shop?.public_id || identifier
 
   const groupedItems = useMemo(() => {
@@ -219,7 +273,7 @@ export default function ShopPage() {
   }, [categories, items, itemsLabel])
 
   if (state.loading) {
-    return <LoadingState message="Loading shop page..." />
+    return <LoadingState message="Loading storefront..." />
   }
 
   if (state.error) {
@@ -227,18 +281,14 @@ export default function ShopPage() {
       <div className="lustre-status-shell">
         <div className="lustre-status-card" role="alert">
           <span className="lustre-status-pill">Connection issue</span>
-          <h1>Could not load this shop</h1>
-          <p className="lustre-status-muted">{state.error}</p>
+          <h1>Unable to load shop page</h1>
+          <p>{state.error}</p>
           <div className="lustre-status-actions">
-            <button
-              type="button"
-              className="lustre-btn"
-              onClick={() => window.location.reload()}
-            >
+            <button type="button" className="lustre-btn" onClick={() => window.location.reload()}>
               Try again
             </button>
             <Link className="lustre-btn lustre-btn-secondary" to="/">
-              Lustre Home
+              Back to Lustre
             </Link>
           </div>
         </div>
@@ -250,419 +300,643 @@ export default function ShopPage() {
     return (
       <NotFound
         title="Shop not found"
-        message={`No shop was found for "${shopId}". Check the username or link and try again.`}
+        message="We could not find an active Lustre page for this link. Double-check the username or ask the business owner for their updated link."
         showNavbar={false}
       />
     )
   }
 
-  const template = website?.template || 'warm'
-  const isBold = template === 'bold'
-  const pageBg = isBold ? '#14201E' : template === 'clean' ? '#FFFFFF' : '#FBF8F2'
-  const cardBg = isBold ? '#1D2C29' : '#FFFFFF'
-  const textColor = isBold ? '#FBF8F2' : '#14201E'
-  const mutedColor = isBold ? '#B8C7C4' : '#475753'
-  const accentColor = shop.settings?.accent || shop.theme?.primary || '#0B6B5D'
-
-  const waDigits = normalizeWaPhone(shop.whatsapp_number || shop.phone)
+  const showPhone = cfg.contact.showPhone && shop.settings?.showPhone !== false && Boolean(shop.phone)
+  const showAddress = cfg.contact.showAddress && Boolean(shop.address || shop.city || shop.pincode)
+  const showHours = cfg.contact.showHours && Object.keys(shop.hours || {}).length > 0
+  const waDigits = cfg.contact.showWhatsApp ? normalizeWaPhone(shop.whatsapp_number || (showPhone ? shop.phone : '')) : ''
   const waHref = waDigits
     ? `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hi ${shop.name}!`)}`
     : null
-  const showPhone = shop.settings?.showPhone !== false && Boolean(shop.phone)
-  const mapsQuery = encodeURIComponent(
-    [shop.name, shop.address, shop.city, shop.pincode].filter(Boolean).join(' '),
-  )
+  const primaryCtaLabel =
+    cfg.branding.ctaLabel ||
+    (isPharmacy
+      ? 'Contact on WhatsApp'
+      : tpl === 'tuition'
+        ? 'Book Free Demo Class'
+        : tpl === 'gym'
+          ? 'Claim Free Trial'
+          : 'Chat on WhatsApp')
 
   const isItemsView = Boolean(subPage) && subPage === itemsPageSlug
+  if (subPage && !isItemsView && subPage !== 'privacy' && subPage !== 'join') {
+    return <NotFound title="Page not found" message="This shop page does not exist." showNavbar={false} />
+  }
+
+  const mapsQuery = encodeURIComponent([shop.name, shop.address, shop.city, shop.pincode].filter(Boolean).join(' '))
+  const mapsUrl = cfg.contact.mapUrl || `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`
+  const heroCoverUrl = heroImage
+    ? `/media/${encodeURIComponent(heroImage.id)}`
+    : cfg.branding.heroCoverUrl || ''
+  const logoUrl = cfg.branding.logoUrl || shop.logo_url || ''
+  const pageBg = cfg.theme.darkMode
+    ? '#0E1514'
+    : cfg.theme.stylePreset === 'bold'
+      ? '#0F172A'
+      : cfg.theme.stylePreset === 'clean'
+        ? '#FFFFFF'
+        : '#FBF8F2'
+
   const visibleGroups =
     selectedCategoryId === 'all'
       ? groupedItems
       : groupedItems.filter((g) => g.category.id === selectedCategoryId)
 
-  if (subPage && !isItemsView && subPage !== 'privacy' && subPage !== 'join') {
-    return (
-      <NotFound
-        title="Page not found"
-        message="This shop page does not exist."
-        showNavbar={false}
-      />
-    )
-  }
+  const customById = new Map(cfg.customSections.map((c) => [c.id, c]))
 
-  return (
-    <div
-      className="lustre-shop-shell"
-      style={{
-        backgroundColor: pageBg,
-        color: textColor,
-        minHeight: '100vh',
-      }}
-    >
-      <main className="lustre-shop-wrap">
-        <div
-          className="lustre-shop-card"
-          style={{ backgroundColor: cardBg, color: textColor }}
-        >
-          {heroImage && (
-            <img
-              src={`/media/${encodeURIComponent(heroImage.id)}`}
-              alt={heroImage.alt_text || heroImage.name || shop.name}
-              loading="lazy"
-              sizes="(max-width: 640px) 100vw, 680px"
-              onError={(e) => {
-                e.currentTarget.onerror = null
-                e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
-              }}
-              style={{
-                width: '100%',
-                maxHeight: 220,
-                objectFit: 'cover',
-                borderRadius: 16,
-                marginBottom: 12,
-                backgroundColor: '#f2efe8',
-              }}
-            />
-          )}
-          <div className="lustre-shop-top">
-            {shop.city && (
-              <span className="lustre-shop-badge">{shop.city}</span>
-            )}
-            {isItemsView && (
-              <Link
-                to={`/${canonicalHandle}`}
-                className="lustre-shop-badge"
-                style={{ textDecoration: 'none' }}
-              >
-                ← Back to shop
-              </Link>
-            )}
-          </div>
-          {shop.logo_url && (
-            <img
-              src={shop.logo_url}
-              alt={shop.name}
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: 18,
-                objectFit: 'cover',
-                marginBottom: 10,
-              }}
-            />
-          )}
-          <h1 style={{ color: textColor, margin: '6px 0' }}>{shop.name}</h1>
-          {shop.description && (
-            <p style={{ color: mutedColor, margin: '4px 0 12px' }}>
-              {shop.description}
-            </p>
-          )}
-          <div className="lustre-shop-actions">
-            {showPhone && (
-              <a
-                className="lustre-btn lustre-btn-secondary"
-                href={`tel:${shop.phone}`}
-              >
-                Call shop
-              </a>
-            )}
-            {waHref && (
-              <a
-                className="lustre-btn"
-                style={{ backgroundColor: '#128C7E', color: '#FFFFFF' }}
-                href={waHref}
-                rel="noopener noreferrer"
-              >
-                WhatsApp
-              </a>
-            )}
-          </div>
-          {!isItemsView && itemsPageSlug && (
-            <div style={{ marginTop: 10 }}>
-              <Link
-                className="lustre-btn"
-                style={{ backgroundColor: accentColor, color: '#FFFFFF' }}
-                to={`/${canonicalHandle}/${itemsPageSlug}`}
-              >
-                View {itemsLabel}
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Menu / Services / Products / Plans / Courses grouped by category */}
-        <div
-          className="lustre-shop-card"
-          style={{ backgroundColor: cardBg, color: textColor }}
-        >
-          <h2 style={{ color: textColor, margin: '0 0 12px' }}>{itemsLabel}</h2>
-          {groupedItems.length === 0 ? (
-            <p style={{ color: mutedColor, margin: 0 }}>
-              No {itemsLabel.toLowerCase()} added yet. Check back soon or contact {shop.name} on WhatsApp.
-            </p>
-          ) : (
-            <>
-              {groupedItems.length > 1 && (
-                <div className="lustre-cat-pills">
-                  <button
-                    type="button"
-                    className={`lustre-cat-pill ${selectedCategoryId === 'all' ? 'active' : ''}`}
-                    style={
-                      selectedCategoryId === 'all'
-                        ? { backgroundColor: accentColor, color: '#FFFFFF' }
-                        : undefined
-                    }
-                    onClick={() => setSelectedCategoryId('all')}
-                  >
-                    All
-                  </button>
-                  {groupedItems.map((g) => (
-                    <button
-                      key={g.category.id}
-                      type="button"
-                      className={`lustre-cat-pill ${selectedCategoryId === g.category.id ? 'active' : ''}`}
-                      style={
-                        selectedCategoryId === g.category.id
-                          ? { backgroundColor: accentColor, color: '#FFFFFF' }
-                          : undefined
-                      }
-                      onClick={() => setSelectedCategoryId(g.category.id)}
-                    >
-                      {g.category.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {visibleGroups.map((group) => (
-                <section key={group.category.id} className="lustre-menu-section">
-                  <h3 className="lustre-menu-cat-title" style={{ color: textColor }}>
-                    {group.category.name}
-                  </h3>
-                  {group.items.map((item) => (
-                    <div key={item.id} className="lustre-menu-item-row">
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, color: textColor }}>
-                          {item.name}
-                        </div>
-                        {item.description && (
-                          <div style={{ fontSize: 13, color: mutedColor, marginTop: 2 }}>
-                            {item.description}
-                          </div>
-                        )}
-                      </div>
-                      <span
-                        className="lustre-price-pill"
-                        style={{ color: accentColor }}
-                      >
-                        ₹{Math.round(Number(item.price || 0))}
-                      </span>
-                    </div>
-                  ))}
-                </section>
-              ))}
-            </>
-          )}
-        </div>
-
-        {/* Photos / Gallery from Drive + legacy URLs */}
-        {(galleryMediaImages.length > 0 || (website?.gallery || []).length > 0) && (
-          <div
-            className="lustre-shop-card"
-            style={{ backgroundColor: cardBg, color: textColor }}
-          >
-            <h2 style={{ color: textColor, margin: '0 0 12px' }}>Photos</h2>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-                gap: 8,
-              }}
-            >
-              {galleryMediaImages.map((mf) => (
+  const renderSection = (sec) => {
+    if (!sec.enabled || sec.id === 'hero') return null
+    if (sec.type === 'custom') {
+      const cs = customById.get(sec.id)
+      if (!cs) return null
+      if (cs.kind === 'text' && cs.body) {
+        return (
+          <section key={sec.id} className="card sec-half">
+            <h2>{cs.title}</h2>
+            <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{cs.body}</p>
+          </section>
+        )
+      }
+      if (cs.kind === 'gallery') {
+        const imgs = galleryMediaImages.filter((m) => cs.mediaIds.length === 0 || cs.mediaIds.includes(m.id))
+        if (imgs.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-full">
+            <h2>{cs.title}</h2>
+            <div className="media-grid">
+              {imgs.map((mf) => (
                 <img
                   key={mf.id}
+                  loading="lazy"
+                  className="media-tile"
                   src={`/media/${encodeURIComponent(mf.id)}`}
                   alt={mf.alt_text || mf.name || shop.name}
-                  loading="lazy"
-                  sizes="(max-width: 640px) 50vw, 320px"
                   onError={(e) => {
                     e.currentTarget.onerror = null
                     e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
-                  }}
-                  style={{
-                    width: '100%',
-                    height: 130,
-                    objectFit: 'cover',
-                    borderRadius: 14,
-                    backgroundColor: '#f2efe8',
-                  }}
-                />
-              ))}
-              {(website?.gallery || []).map((url, idx) => (
-                <img
-                  key={`legacy-${idx}`}
-                  src={url}
-                  alt={shop.name}
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null
-                    e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
-                  }}
-                  style={{
-                    width: '100%',
-                    height: 130,
-                    objectFit: 'cover',
-                    borderRadius: 14,
-                    backgroundColor: '#f2efe8',
                   }}
                 />
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Videos */}
-        {videoMedia.length > 0 && (
-          <div
-            className="lustre-shop-card"
-            style={{ backgroundColor: cardBg, color: textColor }}
-          >
-            <h2 style={{ color: textColor, margin: '0 0 12px' }}>Videos</h2>
-            {videoMedia.map((vf) => {
-              const embedUrl =
-                vf.source_type === 'youtube'
-                  ? parseYoutubeEmbedUrl(vf.external_url)
-                  : vf.drive_file_id
-                    ? `https://drive.google.com/file/d/${encodeURIComponent(vf.drive_file_id)}/preview`
-                    : null
-              if (!embedUrl) return null
-              return (
-                <div key={vf.id} style={{ marginBottom: 12 }}>
-                  <div
-                    style={{
-                      position: 'relative',
-                      paddingBottom: '56.25%',
-                      height: 0,
-                      overflow: 'hidden',
-                      borderRadius: 14,
-                      backgroundColor: '#14201e',
-                    }}
-                  >
-                    <iframe
-                      loading="lazy"
-                      src={embedUrl}
-                      title={vf.alt_text || vf.name}
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%',
-                        border: 0,
-                      }}
-                      allow="autoplay; encrypted-media"
-                      allowFullScreen
-                    />
-                  </div>
-                  <div style={{ fontSize: 13, color: mutedColor, marginTop: 6 }}>
-                    {vf.name}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-
-        {/* Downloads & Menu PDFs */}
-        {downloadMedia.length > 0 && (
-          <div
-            className="lustre-shop-card"
-            style={{ backgroundColor: cardBg, color: textColor }}
-          >
-            <h2 style={{ color: textColor, margin: '0 0 12px' }}>Menus &amp; Downloads</h2>
-            {downloadMedia.map((df) => (
-              <div key={df.id} className="lustre-menu-item-row">
-                <span style={{ color: textColor, fontWeight: 600 }}>{df.name}</span>
-                <a
-                  className="lustre-btn lustre-btn-secondary"
-                  style={{ width: 'auto', padding: '8px 14px', minHeight: 36 }}
-                  href={`/media/${encodeURIComponent(df.id)}?download=1`}
-                  rel="noopener noreferrer"
-                >
+          </section>
+        )
+      }
+      if (cs.kind === 'downloads') {
+        const docs = downloadMedia.filter((m) => cs.mediaIds.length === 0 || cs.mediaIds.includes(m.id))
+        if (docs.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-half">
+            <h2>{cs.title}</h2>
+            {docs.map((df) => (
+              <div key={df.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                <strong>{df.name}</strong>
+                <a className="btn btn-sm btn-outline" href={`/media/${encodeURIComponent(df.id)}?download=1`} rel="noopener noreferrer">
                   Download
                 </a>
               </div>
             ))}
-          </div>
-        )}
-
-        {/* Rewards */}
-        {rewards.length > 0 && (
-          <div
-            className="lustre-shop-card"
-            style={{ backgroundColor: cardBg, color: textColor }}
-          >
-            <h2 style={{ color: textColor, margin: '0 0 12px' }}>Loyalty Rewards</h2>
-            {rewards.map((r) => (
-              <div key={r.id} className="lustre-menu-item-row">
-                <span style={{ color: textColor }}>{r.title}</span>
-                <span className="lustre-shop-badge">{r.points_cost} pts</span>
-              </div>
+          </section>
+        )
+      }
+      if (cs.kind === 'links' && cs.links.length > 0) {
+        return (
+          <section key={sec.id} className="card sec-half">
+            <h2>{cs.title}</h2>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {cs.links.map((lk, idx) => (
+                <a key={idx} className="btn btn-outline" href={lk.url} target="_blank" rel="noopener noreferrer">
+                  {lk.label}
+                </a>
+              ))}
+            </div>
+          </section>
+        )
+      }
+      if (cs.kind === 'faq' && cs.faqItems.length > 0) {
+        return (
+          <section key={sec.id} className="card sec-half">
+            <h2>{cs.title}</h2>
+            {cs.faqItems.map((f, idx) => (
+              <details key={idx} className="faq-item">
+                <summary>{f.question}</summary>
+                <p>{f.answer}</p>
+              </details>
             ))}
-          </div>
-        )}
+          </section>
+        )
+      }
+      return null
+    }
 
-        {/* Hours & Address */}
-        {(shop.address || shop.city || Object.keys(shop.hours || {}).length > 0) && (
-          <div
-            className="lustre-shop-card"
-            style={{ backgroundColor: cardBg, color: textColor }}
-          >
-            <h2 style={{ color: textColor, margin: '0 0 8px' }}>Hours & Location</h2>
-            {(shop.address || shop.city) && (
-              <p style={{ color: mutedColor, margin: '0 0 10px' }}>
-                {[shop.address, shop.city, shop.pincode].filter(Boolean).join(', ')}
-              </p>
+    switch (sec.id) {
+      case 'disclaimer':
+        if (!isPharmacy) return null
+        return (
+          <section key={sec.id} className="disclaimer-banner sec-full" role="note">
+            <strong>Medical &amp; Privacy Notice:</strong> {shop.name} showcases Over-the-Counter (OTC)
+            wellness products and store offers only. This website does not provide medical advice,
+            diagnosis, or collect prescriptions or personal health data.
+          </section>
+        )
+      case 'specials':
+        if (cfg.specials.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-full">
+            <h2>{sec.title}</h2>
+            <div className="cards-2up">
+              {cfg.specials.map((sp, i) => (
+                <div key={i} className="subcard">
+                  <div className="row">
+                    <strong>{sp.title}</strong>
+                    {sp.price && <span className="pill pill-primary">₹{sp.price}</span>}
+                  </div>
+                  {sp.tag && <span className="caption">{sp.tag}</span>}
+                  {sp.description && <p className="muted" style={{ margin: '6px 0 0' }}>{sp.description}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      case 'packages':
+        if (cfg.packages.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-full">
+            <h2>{sec.title}</h2>
+            <div className="cards-3up">
+              {cfg.packages.map((pk, i) => (
+                <div key={i} className="subcard">
+                  <h3>{pk.title}</h3>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0' }}>
+                    {pk.price && <span className="pill pill-primary">₹{pk.price}</span>}
+                    {pk.duration && <span className="pill pill-neutral">{pk.duration}</span>}
+                  </div>
+                  {pk.description && <p className="muted" style={{ margin: '4px 0 0' }}>{pk.description}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      case 'warranty':
+        if (!cfg.warrantyText && cfg.brandsSupported.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-full">
+            <h2>{sec.title}</h2>
+            {cfg.warrantyText && <div className="warranty-strip">✓ {cfg.warrantyText}</div>}
+            {cfg.brandsSupported.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {cfg.brandsSupported.map((b, i) => (
+                  <span key={i} className="pill pill-neutral">{b}</span>
+                ))}
+              </div>
             )}
-            {Object.entries(shop.hours || {}).map(([day, val]) => (
-              <div key={day} className="lustre-menu-item-row">
-                <span style={{ textTransform: 'uppercase', fontSize: 13, color: mutedColor }}>
-                  {day}
-                </span>
-                <span style={{ fontSize: 14, color: textColor }}>{val}</span>
+          </section>
+        )
+      case 'items':
+      case 'services':
+        if (groupedItems.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-main" id="catalog">
+            <div className="row" style={{ marginBottom: 10 }}>
+              <h2 style={{ margin: 0 }}>{sec.title || itemsLabel}</h2>
+              {itemsPageSlug && !isItemsView && (
+                <Link className="pill pill-primary" to={`/${canonicalHandle}/${itemsPageSlug}`}>
+                  View all
+                </Link>
+              )}
+            </div>
+            {groupedItems.length > 1 && (
+              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8 }}>
+                <button
+                  type="button"
+                  className={`pill ${selectedCategoryId === 'all' ? 'pill-primary' : 'pill-neutral'}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setSelectedCategoryId('all')}
+                >
+                  All
+                </button>
+                {groupedItems.map((g) => (
+                  <button
+                    key={g.category.id}
+                    type="button"
+                    className={`pill ${selectedCategoryId === g.category.id ? 'pill-primary' : 'pill-neutral'}`}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setSelectedCategoryId(g.category.id)}
+                  >
+                    {g.category.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {visibleGroups.map((group) => (
+              <div key={group.category.id} style={{ marginTop: 14 }}>
+                <h3 style={{ textTransform: 'uppercase', fontSize: 12, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 8 }}>
+                  {group.category.name}
+                </h3>
+                <div className="catalog-grid">
+                  {group.items.map((item) => {
+                    const veg = typeof item.attrs?.veg === 'string' ? item.attrs.veg : ''
+                    const dur = typeof item.attrs?.duration_min === 'number' ? `${item.attrs.duration_min} min` : ''
+                    return (
+                      <article key={item.id} className="subcard" style={{ display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div style={{ display: 'flex', gap: 10, minWidth: 0, flex: 1 }}>
+                          {item.photo_url && (
+                            <img
+                              src={item.photo_url}
+                              alt={item.name}
+                              loading="lazy"
+                              style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover', flex: '0 0 auto' }}
+                            />
+                          )}
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 700 }}>
+                              {veg && <span className={`diet-dot ${veg === 'nonveg' ? 'nonveg' : veg === 'egg' ? 'egg' : ''}`} />}
+                              {item.name}
+                            </div>
+                            {item.description && <p className="caption" style={{ margin: '3px 0' }}>{item.description}</p>}
+                            {dur && <span className="caption">{dur}</span>}
+                            {tpl === 'grocery' && (
+                              <span className="pill pill-success" style={{ fontSize: 11, padding: '2px 8px', marginTop: 4 }}>
+                                In Stock
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="pill pill-primary" style={{ flex: '0 0 auto' }}>
+                          {item.attrs?.from ? 'From ' : ''}₹{Math.round(Number(item.price || 0))}
+                        </span>
+                      </article>
+                    )
+                  })}
+                </div>
               </div>
             ))}
-            {mapsQuery && (
+          </section>
+        )
+      case 'timetable':
+        if (cfg.timetable.length === 0 && !shop.settings?.timetable) return null
+        return (
+          <section key={sec.id} className="card sec-main">
+            <h2>{sec.title}</h2>
+            {cfg.timetable.length > 0 ? (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="timetable-table">
+                  <thead>
+                    <tr>
+                      <th>Day</th>
+                      <th>Time</th>
+                      <th>Session</th>
+                      <th>Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cfg.timetable.map((slot, idx) => (
+                      <tr key={idx}>
+                        <td>{slot.day}</td>
+                        <td><strong>{slot.time}</strong></td>
+                        <td>{slot.title}</td>
+                        <td>{slot.note}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{shop.settings?.timetable}</p>
+            )}
+          </section>
+        )
+      case 'team':
+        if (cfg.team.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-full">
+            <h2>{sec.title}</h2>
+            <div className="team-grid">
+              {cfg.team.map((tm, idx) => (
+                <div key={idx} className="subcard">
+                  <h3 style={{ marginBottom: 2 }}>{tm.name}</h3>
+                  {tm.role && <div className="caption" style={{ color: 'var(--primary)', fontWeight: 600 }}>{tm.role}</div>}
+                  {tm.bio && <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>{tm.bio}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      case 'delivery':
+        if (!cfg.deliveryArea && !cfg.deliveryMinOrder && !cfg.pharmacyLicence && downloadMedia.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-side">
+            <h2>{sec.title}</h2>
+            {cfg.deliveryArea && <p style={{ margin: '0 0 8px' }}><strong>Delivery area:</strong> {cfg.deliveryArea}</p>}
+            {cfg.deliveryMinOrder && <p className="caption" style={{ margin: '0 0 8px' }}>Min order: {cfg.deliveryMinOrder}</p>}
+            {isPharmacy && cfg.pharmacyLicence && (
+              <p className="caption" style={{ margin: '0 0 8px' }}><strong>Drug Licence:</strong> {cfg.pharmacyLicence}</p>
+            )}
+            {downloadMedia.slice(0, 3).map((df) => (
+              <div key={df.id} className="row" style={{ marginTop: 8 }}>
+                <span className="caption">{df.name}</span>
+                <a className="btn btn-sm btn-secondary" href={`/media/${encodeURIComponent(df.id)}?download=1`}>
+                  Download Flyer
+                </a>
+              </div>
+            ))}
+          </section>
+        )
+      case 'size_guide':
+        if (!cfg.sizeGuideNote) return null
+        return (
+          <section key={sec.id} className="card sec-side">
+            <h2>{sec.title}</h2>
+            <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{cfg.sizeGuideNote}</p>
+          </section>
+        )
+      case 'quote':
+        if (tpl !== 'repair' || !waDigits) return null
+        return (
+          <section key={sec.id} className="card sec-side" id="quote">
+            <h2>{sec.title}</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const msg = `Hi ${shop.name}, Quote Request:\nDevice: ${quoteDevice}\nIssue: ${quoteIssue}`
+                window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
+              }}
+            >
+              <label htmlFor="sp-rq-device">Device / Model</label>
+              <input id="sp-rq-device" type="text" required value={quoteDevice} onChange={(e) => setQuoteDevice(e.target.value)} placeholder="e.g. iPhone 13 screen" />
+              <label htmlFor="sp-rq-issue">Issue</label>
+              <textarea id="sp-rq-issue" rows={2} required value={quoteIssue} onChange={(e) => setQuoteIssue(e.target.value)} placeholder="Cracked glass, battery drains..." />
               <div style={{ marginTop: 12 }}>
-                <a
-                  className="lustre-btn lustre-btn-secondary"
-                  href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <button type="submit" className="btn btn-wa">Send Quote on WhatsApp</button>
+              </div>
+            </form>
+          </section>
+        )
+      case 'downloads':
+        if (downloadMedia.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-side">
+            <h2>{sec.title}</h2>
+            {downloadMedia.map((df) => (
+              <div key={df.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                <strong>{df.name}</strong>
+                <a className="btn btn-sm btn-outline" href={`/media/${encodeURIComponent(df.id)}?download=1`} rel="noopener noreferrer">
+                  Download
+                </a>
+              </div>
+            ))}
+          </section>
+        )
+      case 'gallery':
+        if (galleryMediaImages.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-full">
+            <h2>{sec.title}</h2>
+            <div className="media-grid">
+              {galleryMediaImages.map((mf) => (
+                <img
+                  key={mf.id}
+                  loading="lazy"
+                  className="media-tile"
+                  src={`/media/${encodeURIComponent(mf.id)}`}
+                  alt={mf.alt_text || mf.name || shop.name}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      case 'testimonials':
+      case 'reviews': {
+        const list = isTuition ? cfg.testimonials.filter((t) => t.consentConfirmed) : cfg.testimonials
+        if (list.length === 0 && !website?.google_review_url) return null
+        return (
+          <section key={sec.id} className="card sec-full">
+            <h2>{sec.title}</h2>
+            {list.length > 0 && (
+              <div className="cards-2up" style={{ marginBottom: 12 }}>
+                {list.map((tm, idx) => (
+                  <blockquote key={idx} className="subcard" style={{ margin: 0 }}>
+                    <div className="caption">{'★'.repeat(tm.rating)}</div>
+                    <p style={{ margin: '6px 0' }}>"{tm.quote}"</p>
+                    <footer style={{ textAlign: 'left', marginTop: 6 }}>— <strong>{tm.author}</strong></footer>
+                  </blockquote>
+                ))}
+              </div>
+            )}
+            {website?.google_review_url && (
+              <a className="btn btn-outline btn-sm" href={website.google_review_url} target="_blank" rel="noopener noreferrer">
+                View Reviews
+              </a>
+            )}
+          </section>
+        )
+      }
+      case 'about':
+        if (!shop.description) return null
+        return (
+          <section key={sec.id} className="card sec-half">
+            <h2>{sec.title}</h2>
+            <p style={{ margin: 0 }}>{shop.description}</p>
+          </section>
+        )
+      case 'hours':
+        if (!showAddress && !showHours) return null
+        return (
+          <section key={sec.id} className="card sec-side">
+            <h2>{sec.title}</h2>
+            {showAddress && (
+              <p style={{ marginTop: 0 }}>{[shop.address, shop.city, shop.pincode].filter(Boolean).join(', ')}</p>
+            )}
+            {showHours &&
+              Object.entries(shop.hours || {}).map(([day, val]) => (
+                <div key={day} className="row" style={{ fontSize: 14, padding: '3px 0' }}>
+                  <span style={{ textTransform: 'uppercase' }}>{day}</span>
+                  <span>{val}</span>
+                </div>
+              ))}
+            {showAddress && (
+              <div style={{ marginTop: 12 }}>
+                <a className="btn btn-outline btn-sm" href={mapsUrl} target="_blank" rel="noopener noreferrer">
                   Open in Maps
                 </a>
               </div>
             )}
-          </div>
-        )}
+          </section>
+        )
+      case 'rewards':
+        if (rewards.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-side">
+            <h2>{sec.title}</h2>
+            {rewards.map((r) => (
+              <div key={r.id} className="row" style={{ padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+                <span>{r.title}</span>
+                <span className="badge">{r.points_cost} pts</span>
+              </div>
+            ))}
+          </section>
+        )
+      case 'faq':
+        if (cfg.faq.length === 0) return null
+        return (
+          <section key={sec.id} className="card sec-half">
+            <h2>{sec.title}</h2>
+            {cfg.faq.map((f, idx) => (
+              <details key={idx} className="faq-item">
+                <summary>{f.question}</summary>
+                <p>{f.answer}</p>
+              </details>
+            ))}
+          </section>
+        )
+      case 'contact':
+        if (!showPhone && !waHref) return null
+        return (
+          <section key={sec.id} className="card sec-half">
+            <h2>{sec.title}</h2>
+            {showPhone && <p style={{ margin: '0 0 10px' }}>Phone: {shop.phone}</p>}
+            {waHref && (
+              <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener noreferrer">
+                Chat on WhatsApp
+              </a>
+            )}
+          </section>
+        )
+      default:
+        return null
+    }
+  }
 
-        <footer style={{ textAlign: 'center', marginTop: 24, fontSize: 13, color: mutedColor }}>
-          <div>
-            <Link to="/" style={{ color: accentColor, fontWeight: 600, textDecoration: 'none' }}>
-              Made with Lustre
-            </Link>
+  return (
+    <div style={{ backgroundColor: pageBg, minHeight: '100vh' }}>
+      <main className="wrap wrap-wide">
+        <div
+          className={`shop-shell tpl-${tpl} style-${cfg.theme.stylePreset} font-${cfg.theme.fontPairing} ${cfg.theme.darkMode ? 'theme-dark' : 'theme-light'}`}
+          style={{ '--primary': cfg.theme.accentColor }}
+        >
+          <header className={`shop-hero${heroCoverUrl ? ' has-cover' : ''}`}>
+            {tpl === 'restaurant' && heroCoverUrl && (
+              <img
+                loading="eager"
+                className="hero-cover"
+                src={heroCoverUrl}
+                alt={heroImage?.alt_text || shop.name}
+                onError={(e) => {
+                  e.currentTarget.onerror = null
+                  e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
+                }}
+              />
+            )}
+            <div>
+              <div className="hero-top-meta">
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {showAddress && shop.city && <span className="badge">{shop.city}</span>}
+                  {isPharmacy && <span className="pill pill-primary">OTC Products Only</span>}
+                  {isPharmacy && cfg.pharmacyLicence && (
+                    <span className="pill pill-neutral">Lic. {cfg.pharmacyLicence}</span>
+                  )}
+                </div>
+              </div>
+              {tpl === 'boutique' && <div className="eyebrow">{shop.category || 'Boutique Lookbook'}</div>}
+              {logoUrl && <img className="shop-logo" src={logoUrl} alt={`${shop.name} logo`} loading="lazy" />}
+              <h1>{shop.name}</h1>
+              {(cfg.branding.heroTagline || shop.description) && (
+                <p className="muted" style={{ margin: '6px 0 0' }}>
+                  {cfg.branding.heroTagline || shop.description}
+                </p>
+              )}
+              <div className="hero-actions">
+                {waHref && (
+                  <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener noreferrer">
+                    {primaryCtaLabel}
+                  </a>
+                )}
+                {showPhone && (
+                  <a className="btn btn-outline" href={`tel:${shop.phone}`}>
+                    Call
+                  </a>
+                )}
+                {itemsPageSlug && !isItemsView && (
+                  <Link className="btn btn-secondary" to={`/${canonicalHandle}/${itemsPageSlug}`}>
+                    {itemsLabel}
+                  </Link>
+                )}
+                {isFood && (
+                  <Link className="btn btn-outline" to={`/${canonicalHandle}/menu?t=1`}>
+                    Table QR Order
+                  </Link>
+                )}
+              </div>
+            </div>
+            {tpl !== 'restaurant' && heroCoverUrl && (
+              <div style={{ marginTop: 14 }}>
+                <img
+                  loading="eager"
+                  className="hero-cover"
+                  src={heroCoverUrl}
+                  alt={heroImage?.alt_text || shop.name}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = NEUTRAL_MEDIA_PLACEHOLDER
+                  }}
+                />
+              </div>
+            )}
+          </header>
+
+          <div className="shop-sections-grid">
+            {cfg.sections.map(renderSection)}
+            {videoMedia.length > 0 && (
+              <section className="card sec-half">
+                <h2>Videos</h2>
+                {videoMedia.map((vf) => {
+                  const embed =
+                    vf.source_type === 'youtube'
+                      ? parseYoutubeEmbedUrl(vf.external_url)
+                      : vf.drive_file_id
+                        ? `https://drive.google.com/file/d/${encodeURIComponent(vf.drive_file_id)}/preview`
+                        : null
+                  if (!embed) return null
+                  return (
+                    <div key={vf.id} style={{ marginBottom: 12 }}>
+                      <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', borderRadius: 14, background: '#111' }}>
+                        <iframe
+                          loading="lazy"
+                          src={embed}
+                          title={vf.alt_text || vf.name}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+                          allowFullScreen
+                        />
+                      </div>
+                      <p className="caption">{vf.name}</p>
+                    </div>
+                  )
+                })}
+              </section>
+            )}
           </div>
-          <div style={{ marginTop: 6 }}>
-            <Link to="/privacy" style={{ color: mutedColor, textDecoration: 'none' }}>
-              Privacy Policy
-            </Link>
-            {' · '}
-            <Link to="/terms" style={{ color: mutedColor, textDecoration: 'none' }}>
-              Terms of Use
-            </Link>
-          </div>
-        </footer>
+
+          {cfg.contact.showWhatsAppButton && waHref && (
+            <a className="fab-wa" href={waHref} target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+          )}
+
+          <footer>
+            <p><Link to="/">Made with Lustre. Get your shop a free website.</Link></p>
+            <p className="caption" style={{ marginTop: 6 }}>
+              <Link to="/privacy">Privacy Policy</Link> &middot; <Link to="/terms">Terms of Use</Link>
+            </p>
+          </footer>
+        </div>
       </main>
     </div>
   )

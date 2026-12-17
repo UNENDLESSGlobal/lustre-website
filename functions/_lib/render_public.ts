@@ -4,6 +4,8 @@ import { escapeHtml, pageShell, safeExternalUrl } from './html.ts';
 import { getMessages, type LangCode } from './i18n.ts';
 import { buildWhatsAppLink } from './phone.ts';
 import { getShopHandle } from './public_id.ts';
+import { renderShopBodyV2 } from './render_shop_v2.ts';
+import type { WebsiteConfigV2 } from './website_config.ts';
 
 export interface PublicShop {
   id: string;
@@ -52,13 +54,19 @@ export interface PublicCustomer {
 
 export interface PublicWebsite {
   published: boolean;
+  config_version?: number;
   template: 'warm' | 'clean' | 'bold';
-  sections: Array<{ id: string; title: string; enabled: boolean }>;
+  sections: Array<{ id: string; title: string; enabled: boolean; type?: string }>;
   services: Array<{ id: string; name: string; price_inr?: number; photo_url?: string }>;
   gallery: string[];
   seo_title: string;
   seo_description: string;
   google_review_url: string;
+  favicon_url?: string;
+  share_image_url?: string;
+  draft_config?: Record<string, unknown> | null;
+  published_config?: Record<string, unknown> | null;
+  config?: WebsiteConfigV2 | Record<string, unknown> | null;
 }
 
 export interface PublicItemGroup {
@@ -99,26 +107,6 @@ export interface PublicMediaItem {
   alt_text?: string;
   is_downloadable?: boolean;
   sort_order?: number;
-}
-
-const NEUTRAL_MEDIA_PLACEHOLDER =
-  "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'400'%20height%3D'300'%20viewBox%3D'0%200%20400%20300'%3E%3Crect%20width%3D'400'%20height%3D'300'%20fill%3D'%23F2EFE8'%2F%3E%3Crect%20x%3D'150'%20y%3D'105'%20width%3D'100'%20height%3D'72'%20rx%3D'10'%20fill%3D'%23DED8CC'%2F%3E%3C%2Fsvg%3E";
-
-function parseYoutubeEmbedUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  try {
-    const u = new URL(raw);
-    let vid: string | null = null;
-    if (u.hostname.includes('youtu.be')) {
-      vid = u.pathname.replace(/^\/+/, '').split('/')[0] || null;
-    } else if (u.hostname.includes('youtube.com')) {
-      vid = u.searchParams.get('v') || u.pathname.match(/\/embed\/([^/?]+)/)?.[1] || null;
-    }
-    if (!vid || !/^[A-Za-z0-9_-]{6,20}$/.test(vid)) return null;
-    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}`;
-  } catch {
-    return null;
-  }
 }
 
 function parseMinutesOfDay(raw: string): number | null {
@@ -426,266 +414,38 @@ export async function renderPublicShopWebsite(opts: {
   lang: LangCode;
 }): Promise<string> {
   const m = getMessages(opts.lang);
-  const spec = getBusinessType(opts.shop.business_type ?? opts.shop.category);
   const base = opts.baseUrl.replace(/\/$/, '');
   const handle = getShopHandle(opts.shop);
-  const siteUrl = `${base}/${encodeURIComponent(handle)}`;
   const joinUrl = `${base}/${encodeURIComponent(handle)}/join`;
-  const itemsPageUrl = spec.itemsPage
-    ? `${base}/${encodeURIComponent(handle)}/${encodeURIComponent(spec.itemsPage)}`
-    : null;
   const qrSvg = await renderQrSvg(joinUrl);
-  const waNum = opts.shop.whatsapp_number || opts.shop.phone;
-  const isPharmacy = spec.id === 'pharmacy';
-  const showPhone = opts.shop.settings?.showPhone !== false && Boolean(opts.shop.phone);
-  const waText = isPharmacy
-    ? `Hi ${opts.shop.name}, I want to send a prescription on WhatsApp.`
-    : `Hi ${opts.shop.name}!`;
-  const waLink = waNum ? buildWhatsAppLink(waNum, waText) : '';
-  const mapsQuery = encodeURIComponent(
-    [opts.shop.name, opts.shop.address, opts.shop.city, opts.shop.pincode].filter(Boolean).join(' '),
-  );
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
-  const reviewUrl = safeExternalUrl(opts.website.google_review_url);
   const openNow = isShopOpenNow(opts.shop.hours);
-  const logoUrl = safeExternalUrl(opts.shop.logo_url);
 
-  const tplBg = opts.website.template === 'bold'
-    ? '#14201E'
-    : opts.website.template === 'clean'
-      ? '#FFFFFF'
-      : '#FBF8F2';
-  const isFood = spec.id === 'restaurant' || spec.id === 'cafe';
-  const tplAccent = opts.shop.settings?.accent ?? opts.shop.theme?.primary ?? spec.websiteTheme.accent ?? '#0B6B5D';
-  const seoTitle = opts.website.seo_title || `${opts.shop.name}${opts.shop.city ? ` — ${opts.shop.city}` : ''}`;
-  const seoDesc = opts.website.seo_description || opts.shop.description;
-
-  const jsonLd = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': isFood ? 'Restaurant' : 'LocalBusiness',
-    name: opts.shop.name,
-    description: seoDesc,
-    ...(showPhone ? { telephone: opts.shop.phone } : {}),
-    url: siteUrl,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: opts.shop.address,
-      addressLocality: opts.shop.city,
-      postalCode: opts.shop.pincode,
-      addressCountry: 'IN',
-    },
-  }).replace(/</g, '\\u003c');
-
-  const headExtra = `
-    <meta name="robots" content="${opts.website.published ? 'index,follow' : 'noindex,nofollow'}">
-    <meta property="og:title" content="${escapeHtml(seoTitle)}">
-    <meta property="og:description" content="${escapeHtml(seoDesc)}">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="${escapeHtml(siteUrl)}">
-    <script type="application/ld+json">${jsonLd}</script>
-    <style>body{background:${tplBg}}${opts.website.template === 'bold' ? 'body{color:#FBF8F2}.card{background:#1D2C29;color:#FBF8F2}.muted,.caption{color:#B8C7C4}' : ''}</style>`;
-
-  const availableItems = (opts.items ?? [])
-    .filter((i) => i.is_available !== false && i.available !== false)
-    .sort((a, b) => (a.sort_order ?? a.sort ?? 0) - (b.sort_order ?? b.sort ?? 0));
-  const sortedGroups = [...(opts.groups ?? [])]
-    .filter((g) => g.active !== false)
-    .sort((a, b) => (a.sort_order ?? a.sort ?? 0) - (b.sort_order ?? b.sort ?? 0));
-  const enabledSections = opts.website.sections.filter((s) => s.enabled);
-
-  const blocks = enabledSections.map((sec) => {
-    const publicMedia = (opts.media ?? []).slice().sort(
-      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
-    );
-    const heroImage = publicMedia.find(
-      (mf) => mf.section === 'hero' && mf.kind === 'image' && mf.source_type !== 'youtube',
-    );
-    switch (sec.id) {
-      case 'hero':
-        return `<div class="card">
-          ${heroImage ? `<img loading="lazy" src="/media/${escapeHtml(heroImage.id)}" alt="${escapeHtml(heroImage.alt_text || opts.shop.name)}" onerror="this.onerror=null;this.src='${NEUTRAL_MEDIA_PLACEHOLDER}'" style="width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-bottom:12px">` : ''}
-          <div class="row" style="margin-bottom:8px;flex-wrap:wrap">
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${opts.shop.city ? `<span class="badge">${escapeHtml(opts.shop.city)}</span>` : ''}
-              ${openNow === true ? '<span class="pill pill-primary">Open now</span>' : openNow === false ? '<span class="pill">Closed now</span>' : ''}
-            </div>
-            ${langLinks(`/${encodeURIComponent(handle)}`, opts.lang)}
-          </div>
-          ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(opts.shop.name)}" style="width:60px;height:60px;border-radius:18px;object-fit:cover;margin-bottom:8px">` : ''}
-          <h1>${escapeHtml(opts.shop.name)}</h1>
-          <p class="muted">${escapeHtml(opts.shop.description)}</p>
-          <div style="display:grid;grid-template-columns:${showPhone && waLink ? '1fr 1fr' : '1fr'};gap:10px;margin-top:14px">
-            ${showPhone ? `<a class="btn btn-outline" href="tel:${escapeHtml(opts.shop.phone)}">${escapeHtml(m.callShop)}</a>` : ''}
-            ${waLink ? `<a class="btn btn-wa" href="${escapeHtml(waLink)}" rel="noopener noreferrer">${escapeHtml(isPharmacy ? spec.ctaLabel[opts.lang] : m.whatsappShop)}</a>` : ''}
-          </div>
-          ${itemsPageUrl ? `<div style="margin-top:10px"><a class="btn" href="${escapeHtml(itemsPageUrl)}?lang=${escapeHtml(opts.lang)}">${escapeHtml(spec.itemsLabel[opts.lang])}</a></div>` : ''}
-        </div>`;
-      case 'about':
-        return opts.shop.description
-          ? `<div class="card"><h2>${escapeHtml(sec.title)}</h2><p style="margin:0">${escapeHtml(opts.shop.description)}</p></div>`
-          : '';
-      case 'services':
-      case 'items': {
-        if (availableItems.length > 0) {
-          const itemGroupId = (it: PublicItem) => it.category_id ?? it.group_id ?? '';
-          const groupedBlocks = sortedGroups
-            .map((g) => ({
-              name: g.name,
-              rows: availableItems.filter((it) => itemGroupId(it) === g.id),
-            }))
-            .filter((g) => g.rows.length > 0);
-          const ungrouped = availableItems.filter(
-            (it) => !sortedGroups.some((g) => g.id === itemGroupId(it)),
-          );
-          if (ungrouped.length > 0) {
-            groupedBlocks.push({ name: spec.itemsLabel[opts.lang], rows: ungrouped });
-          }
-
-          const renderItemRow = (it: PublicItem) => {
-            const img = safeExternalUrl(it.photo_url);
-            const veg = (it.attrs?.veg as string | undefined) ?? null;
-            return `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--surface-alt)">
-              <div style="display:flex;align-items:center;gap:10px;min-width:0">
-                ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(it.name)}" loading="lazy" style="width:44px;height:44px;border-radius:14px;object-fit:cover;flex:0 0 auto">` : ''}
-                <div style="min-width:0">
-                  <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                    ${veg ? `<span class="diet-dot ${veg === 'nonveg' ? 'nonveg' : veg === 'egg' ? 'egg' : ''}"></span> ` : ''}${escapeHtml(it.name)}
-                  </div>
-                  ${it.description ? `<div class="caption" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(it.description)}</div>` : ''}
-                </div>
-              </div>
-              <span class="pill">&#8377;${Math.round(it.price)}</span>
-            </div>`;
-          };
-
-          return `<div class="card">
-            <div class="row" style="margin-bottom:8px">
-              <h2 style="margin:0">${escapeHtml(spec.itemsLabel[opts.lang])}</h2>
-              ${itemsPageUrl ? `<a class="pill pill-primary" href="${escapeHtml(itemsPageUrl)}?lang=${escapeHtml(opts.lang)}">See all</a>` : ''}
-            </div>
-            ${groupedBlocks
-              .map(
-                (gb) => `<div style="margin-top:10px">
-                  <p class="caption" style="margin:0 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">${escapeHtml(gb.name)}</p>
-                  ${gb.rows.slice(0, 4).map(renderItemRow).join('')}
-                </div>`,
-              )
-              .join('')}
-            ${itemsPageUrl ? `<div style="margin-top:12px"><a class="btn btn-outline" href="${escapeHtml(itemsPageUrl)}?lang=${escapeHtml(opts.lang)}">See full ${escapeHtml(spec.itemsLabel[opts.lang].toLowerCase())}</a></div>` : ''}
-          </div>`;
-        }
-        if (opts.website.services.length > 0) {
-          return `<div class="card"><h2>${escapeHtml(spec.itemsLabel[opts.lang] || m.servicesTitle)}</h2>${opts.website.services
-              .slice(0, 6)
-              .map((sv) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface-alt)">
-                <span>${escapeHtml(sv.name)}</span>
-                ${sv.price_inr ? `<span class="pill">&#8377;${sv.price_inr}</span>` : ''}
-              </div>`)
-              .join('')}</div>`;
-        }
-        return `<div class="card">
-          <h2>${escapeHtml(spec.itemsLabel[opts.lang])}</h2>
-          <p class="muted" style="margin:0">No ${escapeHtml(spec.itemsLabel[opts.lang].toLowerCase())} added yet. Check back soon or ask ${escapeHtml(opts.shop.name)} on WhatsApp.</p>
-        </div>`;
-      }
-      case 'timetable': {
-        const tt = opts.shop.settings?.timetable;
-        return tt
-          ? `<div class="card"><h2>Timetable</h2><p style="margin:0;white-space:pre-line">${escapeHtml(tt)}</p></div>`
-          : '';
-      }
-      case 'gallery': {
-        const imgs = opts.website.gallery.map(safeExternalUrl).filter(Boolean).slice(0, 8) as string[];
-        const driveImgs = (opts.media ?? []).filter(
-          (mf) => mf.kind === 'image' && mf.section !== 'hero' && mf.source_type !== 'youtube',
-        );
-        const totalCards = [
-          ...driveImgs.map((mf) => ({
-            src: `/media/${encodeURIComponent(mf.id)}`,
-            alt: mf.alt_text || mf.name || opts.shop.name,
-          })),
-          ...imgs.map((u) => ({ src: u, alt: opts.shop.name })),
-        ].slice(0, 12);
-        return totalCards.length > 0
-          ? `<div class="card"><h2>${escapeHtml(sec.title)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px">${totalCards
-              .map((it) => `<img loading="lazy" src="${escapeHtml(it.src)}" alt="${escapeHtml(it.alt)}" onerror="this.onerror=null;this.src='${NEUTRAL_MEDIA_PLACEHOLDER}'" style="width:100%;height:130px;object-fit:cover;border-radius:16px;background:#F2EFE8">`)
-              .join('')}</div></div>`
-          : '';
-      }
-      case 'hours':
-        return `<div class="card">
-          <h2>${escapeHtml(m.hoursLocationTitle)}</h2>
-          <p>${escapeHtml([opts.shop.address, opts.shop.city, opts.shop.pincode].filter(Boolean).join(', '))}</p>
-          ${Object.entries(opts.shop.hours ?? {})
-            .map(([d, h]) => `<div class="row" style="font-size:14px;padding:3px 0"><span style="text-transform:uppercase">${escapeHtml(d)}</span><span>${escapeHtml(h)}</span></div>`)
-            .join('')}
-          <div style="margin-top:12px"><a class="btn btn-outline" href="${escapeHtml(mapsUrl)}" rel="noopener noreferrer">${escapeHtml(m.openMaps)}</a></div>
-        </div>`;
-      case 'reviews':
-        return reviewUrl
-          ? `<div class="card"><h2>${escapeHtml(m.reviewsTitle)}</h2><a class="btn btn-outline" href="${escapeHtml(reviewUrl)}" rel="noopener noreferrer">${escapeHtml(m.reviewsTitle)}</a></div>`
-          : '';
-      case 'rewards':
-        return `<div class="card" style="text-align:center">
-          <h2>${escapeHtml(m.joinRewardsTitle)}</h2>
-          <div class="qr-box">${qrSvg}</div>
-          <div style="margin-top:12px"><a class="btn" href="${escapeHtml(joinUrl)}">${escapeHtml(m.joinRewardsCta)}</a></div>
-        </div>`;
-      case 'contact':
-        return `<div class="card">
-          <h2>${escapeHtml(sec.title)}</h2>
-          ${showPhone ? `<p>${escapeHtml(opts.shop.phone)}</p>` : ''}
-          ${waLink ? `<a class="btn btn-wa" href="${escapeHtml(waLink)}" rel="noopener noreferrer">${escapeHtml(m.sayHiWhatsapp)}</a>` : ''}
-        </div>`;
-      default:
-        return '';
-    }
+  const rendered = renderShopBodyV2({
+    shop: opts.shop,
+    website: opts.website,
+    rewards: opts.rewards,
+    groups: opts.groups ?? [],
+    items: opts.items ?? [],
+    media: opts.media ?? [],
+    baseUrl: opts.baseUrl,
+    lang: opts.lang,
+    qrSvg,
+    openNow,
   });
 
-  const videoMedia = (opts.media ?? []).filter((mf) => mf.kind === 'video');
-  const videoBlock = videoMedia.length > 0
-    ? `<div class="card"><h2>Videos</h2>${videoMedia.map((vf) => {
-        const embed = vf.source_type === 'youtube'
-          ? parseYoutubeEmbedUrl(vf.external_url)
-          : (vf.drive_file_id
-              ? `https://drive.google.com/file/d/${encodeURIComponent(vf.drive_file_id)}/preview`
-              : null);
-        if (!embed) return '';
-        return `<div style="margin-bottom:12px">
-          <div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:14px;background:#14201E">
-            <iframe loading="lazy" src="${escapeHtml(embed)}" title="${escapeHtml(vf.alt_text || vf.name)}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-          </div>
-          <p class="caption" style="margin:6px 0 0">${escapeHtml(vf.name)}</p>
-        </div>`;
-      }).join('')}</div>`
-    : '';
-
-  const downloadMedia = (opts.media ?? []).filter(
-    (mf) => mf.source_type !== 'youtube' && (mf.is_downloadable || mf.section === 'downloads' || (mf.kind === 'document' && mf.section === 'menu')),
-  );
-  const downloadsBlock = downloadMedia.length > 0
-    ? `<div class="card"><h2>Menus &amp; Downloads</h2>${downloadMedia.map((df) =>
-        `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface-alt)">
-          <span style="font-weight:600">${escapeHtml(df.name)}</span>
-          <a class="btn btn-sm btn-outline" href="/media/${escapeHtml(df.id)}?download=1" rel="noopener noreferrer">Download</a>
-        </div>`,
-      ).join('')}</div>`
-    : '';
-
-  const footerExtra = isFood && opts.shop.settings?.fssai
-    ? `<p class="caption">FSSAI Lic. No. ${escapeHtml(opts.shop.settings.fssai)}</p>`
-    : '';
-
   return pageShell({
-    title: seoTitle,
-    description: seoDesc,
+    title: rendered.seoTitle,
+    description: rendered.seoDesc,
     lang: opts.lang,
-    accentColor: tplAccent,
-    headExtra,
-    footerExtra,
+    accentColor: rendered.accentColor,
+    faviconUrl: rendered.faviconUrl,
+    wrapClass: 'wrap wrap-wide',
+    bodyClass: rendered.bodyClass,
+    headExtra: rendered.headExtra,
+    footerExtra: rendered.footerExtra,
     footerRefSlug: handle,
     madeWithText: m.madeWithLustre,
-    body: [blocks.join('\n'), videoBlock, downloadsBlock].filter(Boolean).join('\n'),
+    body: rendered.html,
   });
 }
 
