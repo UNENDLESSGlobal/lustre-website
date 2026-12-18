@@ -1,12 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Onest:wght@400;500;600;700&display=swap');
 
 /* ——— Base ——— */
 
 :root {
-  color-scheme: light;
-  color: #24221f;
-  background-color: #d2d2d7;
-  font-family: 'Inter', Arial, sans-serif;
+  color-scheme: dark;
+  color: #ffffff;
+  background-color: #080c12;
+  font-family: 'Onest', 'Inter', system-ui, -apple-system, sans-serif;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -21,15 +21,15 @@ body,
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  color: #24221f;
-  background-color: #d2d2d7;
+  color: #ffffff;
+  background-color: #080c12;
 }
 
 body {
   overflow-x: hidden;
   overflow-y: scroll;
-  color: #24221f;
-  background-color: #d2d2d7;
+  color: #ffffff;
+  background-color: #080c12;
 }
 
 /* ——— Page layout ——— */

@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
-import Navbar from '../components/Navbar'
+import LandingNavbar from '../components/LandingNavbar'
+import LandingFooter from '../components/LandingFooter'
+import '../styles/landing.css'
 
 export default function NotFound({
   title = 'Shop not found',
@@ -7,23 +9,30 @@ export default function NotFound({
   showNavbar = true,
 }) {
   return (
-    <div className="lustre-shop-shell">
-      {showNavbar && <Navbar />}
-      <div className="lustre-status-shell" style={{ paddingTop: showNavbar ? '96px' : '24px' }}>
-        <div className="lustre-status-card">
-          <span className="lustre-status-pill">404</span>
-          <h1>{title}</h1>
-          <p className="lustre-status-muted">{message}</p>
-          <div className="lustre-status-actions">
-            <Link className="lustre-btn" to="/">
-              Go to Lustre Home
-            </Link>
-            <Link className="lustre-btn lustre-btn-secondary" to="/products">
-              Explore QR Stands
-            </Link>
+    <div className="lustre-landing-shell">
+      {showNavbar && <LandingNavbar />}
+      <main className="l-section" style={{ paddingTop: showNavbar ? 132 : 56 }}>
+        <div className="l-container">
+          <div className="l-legal-card" style={{ maxWidth: 540, textAlign: 'center' }}>
+            <span className="l-eyebrow">
+              <span className="l-eyebrow-plus">+</span> 404
+            </span>
+            <h1 className="l-h3">{title}</h1>
+            <p className="l-card-body" style={{ marginBottom: 24 }}>
+              {message}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+              <Link className="l-btn l-btn-primary" to="/">
+                Go to Lustre Home
+              </Link>
+              <Link className="l-btn l-btn-outline" to="/download">
+                Download App
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      </main>
+      {showNavbar && <LandingFooter />}
     </div>
   )
 }

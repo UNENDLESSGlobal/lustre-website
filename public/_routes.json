@@ -6,6 +6,9 @@
   "exclude": [
     "/",
     "/index.html",
+    "/download",
+    "/downloads/*",
+    "/images/*",
     "/products",
     "/products/*",
     "/support",

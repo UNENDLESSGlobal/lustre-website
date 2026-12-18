@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
+import Download from './pages/Download'
 import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
 import Support from './pages/Support'
@@ -16,6 +17,7 @@ export default function App() {
       <Suspense fallback={<LoadingState message="Loading Lustre..." />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/download" element={<Download />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/support" element={<Support />} />

@@ -575,33 +575,39 @@ export function renderLegalPage(opts: {
   doc: 'privacy' | 'terms';
   lang: LangCode;
 }): string {
-  const title = opts.doc === 'privacy' ? 'Privacy Policy' : 'Terms of Use';
+  const title = opts.doc === 'privacy' ? 'Privacy Policy' : 'Terms and Conditions';
   return pageShell({
     title: `${title} — Lustre`,
     lang: opts.lang,
     body: opts.doc === 'privacy'
       ? `<div class="card">
           <h1>Privacy Policy</h1>
-          <p class="caption">Last updated: December 2026 &middot; Contact: [CONTACT_EMAIL]</p>
-          <h2>1. Information we collect</h2>
-          <p>Lustre collects account details for shop owners (name, email address, and profile avatar when signing in with Google), shop business details (shop name, category, phone/WhatsApp number, address, opening hours, menu/services), and customer loyalty information submitted at a shop (customer name, 10-digit mobile number, optional birthday day and month, visit/points ledger, and versioned consent records).</p>
-          <h2>2. How we use Google Sign-In &amp; Google Drive</h2>
-          <p>When you choose Continue with Google, Lustre requests basic profile information (<code>openid</code>, <code>email</code>, <code>profile</code>) to create and authenticate your account. If you choose to connect Google Drive, Lustre requests only the non-sensitive <code>https://www.googleapis.com/auth/drive.file</code> scope so we can create your <code>Lustre - &lt;Shop name&gt;</code> folder and upload photos, videos, or PDFs that you choose.</p>
-          <p>Lustre can access <strong>only</strong> the files it creates inside your Google Drive and cannot read or modify your other Drive files. Lustre never stores Google OAuth access or refresh tokens on our servers. Drive files become viewable by anyone with the link only when you explicitly turn on <em>Show on website</em> or <em>Allow download</em>.</p>
-          <h2>3. Google API Limited Use Policy</h2>
-          <p>Lustre's use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-data-user-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-          <h2>4. Disconnecting &amp; deleting your data</h2>
-          <p>You can disconnect Google Drive anytime in the Lustre app under <strong>Settings &rarr; Storage &amp; Media Library</strong> (or from your Google Account permissions page). You can permanently delete your Lustre account, shop, and stored data anytime under <strong>Settings &rarr; Delete my account and data</strong>, or by contacting <a href="mailto:[CONTACT_EMAIL]">[CONTACT_EMAIL]</a>.</p>
+          <p class="caption">Last updated: December 2026 &middot; Contact: <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a></p>
+          <h2>1. Information Lustre Collects</h2>
+          <p>Lustre collects account credentials for business owners (email address, full name, and profile avatar when using Continue with Google), storefront configuration and shop content (shop name, unique <code>@username</code>, business category, phone/WhatsApp number, address, opening hours, compliance licence fields where applicable, and menu/service/product items), customer-submitted website enquiries and moderated reviews, and customer loyalty participation records submitted at a shop (name, 10-digit mobile number, optional birthday day and month, visit/stamp/point/wallet ledger, and consent records).</p>
+          <h2>2. Google Sign-In &amp; Restricted Google Drive (<code>drive.file</code>)</h2>
+          <p>When you choose Continue with Google, Lustre requests basic profile information (<code>openid</code>, <code>email</code>, <code>profile</code>) to create and authenticate your account. If you connect Google Drive, Lustre requests only the restricted <code>https://www.googleapis.com/auth/drive.file</code> scope so the app can create a dedicated <code>Lustre - &lt;Shop name&gt;</code> folder and upload photos, videos, or PDFs you choose.</p>
+          <p>Lustre can access <strong>only</strong> the files it creates inside your Google Drive and cannot read or modify your other Drive files. Lustre never stores Google OAuth access or refresh tokens on our servers. Drive files become viewable via anyone-with-link access only when you explicitly turn on <em>Show on website</em> or <em>Allow download</em>, and public pages render them through <code>/media/&lt;id&gt;</code> without exposing Google tokens.</p>
+          <h2>3. Google API Services User Data Policy</h2>
+          <p>Lustre&apos;s use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-data-user-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+          <h2>4. Infrastructure, Security &amp; WhatsApp Links</h2>
+          <p>Shop data is protected using Supabase Postgres Row-Level Security and delivered globally over Cloudflare Pages. Pre-filled <code>wa.me</code> WhatsApp links open directly on the visitor&apos;s device.</p>
+          <h2>5. Disconnecting Drive &amp; Deleting Your Data</h2>
+          <p>You can disconnect Google Drive anytime in the Lustre app under <strong>Settings &rarr; Storage &amp; Media Library</strong> (or from your Google Account permissions page). You can permanently delete your Lustre account, shop, and stored data anytime under <strong>Settings &rarr; Delete my account and data</strong>, or by emailing <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a>.</p>
         </div>`
       : `<div class="card">
-          <h1>Terms of Use</h1>
-          <p class="caption">Last updated: December 2026 &middot; Contact: [CONTACT_EMAIL]</p>
-          <h2>1. Platform role</h2>
-          <p>Lustre provides loyalty cards, QR menus, and business websites for local shops. Each shop owner is responsible for the accuracy of their shop details, prices, offers, and uploaded media.</p>
-          <h2>2. Connected Google Drive media</h2>
-          <p>Files uploaded to Google Drive remain owned by you in your Google account. You must have rights to any photos, videos, or documents you mark as public on your shop website.</p>
-          <h2>3. Termination &amp; contact</h2>
-          <p>You may stop using Lustre and delete your account and shop data anytime via <strong>Settings &rarr; Delete my account and data</strong>. Questions can be sent to <a href="mailto:[CONTACT_EMAIL]">[CONTACT_EMAIL]</a>.</p>
+          <h1>Terms and Conditions</h1>
+          <p class="caption">Last updated: December 2026 &middot; Contact: <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a></p>
+          <h2>1. Scope of the Lustre Platform</h2>
+          <p>Lustre provides the Lustre Android app and public shop websites (<code>uselustre.pages.dev</code>) for digital menus, QR stands, customer enquiries, reviews, and loyalty rewards.</p>
+          <h2>2. Shop Owner Responsibilities &amp; Compliance</h2>
+          <p>Each shop owner is responsible for the accuracy of their shop details, pricing (INR), compliance disclosures (such as pharmacy licence/pharmacist details), and obtaining parental consent before publishing photos of minors.</p>
+          <h2>3. Usernames &amp; 90-Day Redirect Aliases</h2>
+          <p>Claimed <code>@username</code> handles are subject to reserved-word protections. When changed, Lustre preserves the prior username as a 90-day 301 redirect alias so printed QR codes continue working.</p>
+          <h2>4. Connected Google Drive Media</h2>
+          <p>Files uploaded to Google Drive remain owned by you in your Google account. You confirm you hold rights to any photos, videos, or documents you mark public on your shop website.</p>
+          <h2>5. Termination &amp; Contact</h2>
+          <p>You may stop using Lustre and permanently delete your account and shop data anytime via <strong>Settings &rarr; Delete my account and data</strong>. Questions can be sent to <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a>.</p>
         </div>`,
   });
 }
