@@ -18,7 +18,10 @@ function Reveal({ children, className = '', delayMs = 0 }) {
   useEffect(() => {
     const el = ref.current
     if (!el) return undefined
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      el.getBoundingClientRect().top <= window.innerHeight * 1.15
+    ) {
       setVisible(true)
       return undefined
     }
@@ -29,7 +32,7 @@ function Reveal({ children, className = '', delayMs = 0 }) {
           io.disconnect()
         }
       },
-      { threshold: 0.14, rootMargin: '0px 0px -30px 0px' },
+      { threshold: 0.01, rootMargin: '120px 0px 120px 0px' },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -345,7 +348,7 @@ export default function Home() {
             </a>
           </div>
           <div className="l-hero-meta">
-            <span>Android {LUSTRE_RELEASE.minAndroid}</span>
+            <span>{LUSTRE_RELEASE.minAndroid}</span>
             <span>·</span>
             <span>Release v{LUSTRE_RELEASE.version}</span>
             <span>·</span>
@@ -971,7 +974,7 @@ export default function Home() {
               </div>
             </Reveal>
 
-            <Reveal delayMs={80}>
+            <Reveal delayMs={40}>
               <div className="l-price-card is-popular">
                 <div>
                   <div
@@ -1017,7 +1020,7 @@ export default function Home() {
               </div>
             </Reveal>
 
-            <Reveal delayMs={160}>
+            <Reveal delayMs={80}>
               <div className="l-price-card">
                 <div>
                   <div style={{ fontSize: 18, fontWeight: 500 }}>Multi-Branch &amp; Stands</div>

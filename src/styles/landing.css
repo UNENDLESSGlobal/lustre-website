@@ -113,10 +113,10 @@
 /* Reveal Animations */
 .l-reveal {
   opacity: 0;
-  transform: translate3d(0, 22px, 0);
+  transform: translate3d(0, 18px, 0);
   transition:
-    opacity 0.65s var(--l-ease),
-    transform 0.75s var(--l-ease);
+    opacity 0.42s var(--l-ease),
+    transform 0.5s var(--l-ease);
   will-change: opacity, transform;
 }
 
@@ -1146,6 +1146,17 @@
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
 }
 
+.l-download-action-box {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
 .l-legal-card {
   max-width: 820px;
   margin: 0 auto;
@@ -1267,6 +1278,13 @@
   }
   .l-legal-card {
     padding: 24px 20px;
+  }
+  .l-modal-card {
+    padding: 20px 16px;
+  }
+  .l-download-action-box {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
   }
 }
 

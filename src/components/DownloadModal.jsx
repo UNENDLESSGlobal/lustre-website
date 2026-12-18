@@ -168,24 +168,13 @@ export function DownloadExperiencePanel({
       </div>
 
       {/* Download Actions + QR Handoff */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr auto',
-          gap: 16,
-          alignItems: 'center',
-          padding: 16,
-          borderRadius: 14,
-          border: '1px solid rgba(255,255,255,0.08)',
-          background: 'rgba(255,255,255,0.03)',
-        }}
-      >
+      <div className="l-download-action-box">
         <div style={{ display: 'grid', gap: 10 }}>
           <a
             href={selected.downloadPath}
             download={selected.filename}
             className="l-btn l-btn-primary"
-            style={{ width: '100%' }}
+            style={{ width: '100%', textAlign: 'center', padding: '10px 16px' }}
           >
             Download {selected.shortLabel} APK ({selected.size})
           </a>

@@ -55,7 +55,7 @@ export default function LegalPage({ doc = 'privacy' }) {
                   ledger entries, and consent logs).
                 </p>
 
-                <h2>2. Google Sign-In &amp; Restricted Google Drive (`drive.file`) Storage</h2>
+                <h2>2. Google Sign-In &amp; Restricted Google Drive (<code>drive.file</code>) Storage</h2>
                 <p>
                   When signing in with Google, Lustre requests basic identity scopes (
                   <code>openid</code>, <code>email</code>, <code>profile</code>) solely to verify
