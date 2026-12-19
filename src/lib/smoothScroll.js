@@ -41,15 +41,15 @@ export function createSmoothScrollEngine({ onProgress } = {}) {
     const root = document.documentElement;
     root.style.setProperty('--l-hero-p', heroP.toFixed(4));
     root.style.setProperty('--l-scroll-progress', pageProgress.toFixed(4));
-    // Hero image rises gently; hero text rises moderately; rising color curtain sweeps up fastest over both
-    root.style.setProperty('--l-hero-img-y', `${(-heroP * 115).toFixed(2)}px`);
-    root.style.setProperty('--l-hero-img-scale', `${(1.04 + Math.min(heroP, 1) * 0.06).toFixed(4)}`);
-    root.style.setProperty('--l-hero-text-y', `${(-heroP * 185).toFixed(2)}px`);
+    // Sticky hero backdrop & copy rise subtly slower while the solid curtain below sweeps up at 1x speed
+    root.style.setProperty('--l-hero-img-y', `${(-heroP * 140).toFixed(2)}px`);
+    root.style.setProperty('--l-hero-img-scale', `${(1.03 + Math.min(heroP, 1) * 0.06).toFixed(4)}`);
+    root.style.setProperty('--l-hero-text-y', `${(-heroP * 220).toFixed(2)}px`);
     root.style.setProperty(
       '--l-hero-text-opacity',
-      `${Math.max(0, 1 - Math.max(0, heroP - 0.16) * 1.25).toFixed(3)}`,
+      `${Math.max(0, 1 - Math.max(0, heroP - 0.22) * 1.25).toFixed(3)}`,
     );
-    const curtainCoverP = Math.min(1, heroP * 1.22);
+    const curtainCoverP = Math.min(1, heroP * 1.15);
     root.style.setProperty('--l-curtain-translate', `${((1 - curtainCoverP) * 100).toFixed(2)}%`);
 
     if (onProgress) onProgress(pageProgress, yPos);

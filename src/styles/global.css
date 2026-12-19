@@ -26,8 +26,7 @@ body,
 }
 
 body {
-  overflow-x: hidden;
-  overflow-y: scroll;
+  overflow-x: clip;
   color: #ffffff;
   background-color: #080c12;
 }

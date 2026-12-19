@@ -115,12 +115,13 @@
   position: fixed;
   top: 0;
   left: 0;
-  right: 0;
-  height: 2px;
+  width: 100%;
+  height: 2.5px;
   z-index: 80;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.4), #e29a5e, #22c58b);
-  transform: scaleX(var(--l-scroll-progress, 0));
+  background: linear-gradient(90deg, #e29a5e 0%, #f5b971 45%, #22c58b 100%);
+  box-shadow: 0 0 10px rgba(226, 154, 94, 0.45);
+  transform: scaleX(var(--l-scroll-progress, 0.002));
   transform-origin: left center;
   will-change: transform;
 }
@@ -350,14 +351,7 @@
   pointer-events: auto;
 }
 
-/* Hero Stage + Sticky Parallax & Curtain Cover */
-.l-hero-stage {
-  position: relative;
-  height: 100vh;
-  min-height: 620px;
-  z-index: 1;
-}
-
+/* Hero Sticky Parallax & Rising Solid Curtain Cover */
 .l-hero {
   position: sticky;
   top: 0;
@@ -370,7 +364,7 @@
   text-align: center;
   padding: 120px 24px 88px;
   overflow: hidden;
-  z-index: 1;
+  z-index: 2;
 }
 
 .l-hero-bg {
@@ -382,7 +376,7 @@
   object-position: center 62%;
   z-index: 0;
   pointer-events: none;
-  transform: translate3d(0, var(--l-hero-img-y, 0px), 0) scale(var(--l-hero-img-scale, 1.04));
+  transform: translate3d(0, var(--l-hero-img-y, 0px), 0) scale(var(--l-hero-img-scale, 1.03));
   will-change: transform;
 }
 
@@ -406,30 +400,30 @@
   will-change: transform, opacity;
 }
 
-.l-hero-rising-curtain {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -2px;
-  height: 112%;
-  z-index: 4;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(8, 12, 18, 0) 0%,
-    rgba(8, 12, 18, 0.72) 14%,
-    #080c12 28%,
-    #080c12 100%
-  );
-  transform: translate3d(0, var(--l-curtain-translate, 100%), 0);
-  will-change: transform;
-}
-
 .l-curtain-surface {
   position: relative;
   z-index: 12;
   background-color: var(--l-bg);
-  box-shadow: 0 -24px 64px rgba(8, 12, 18, 0.96);
+}
+
+.l-curtain-surface::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -160px;
+  height: 162px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 12, 18, 0) 0%,
+    rgba(8, 12, 18, 0.65) 54%,
+    #080c12 100%
+  );
+}
+
+.l-curtain-surface > #benefits {
+  padding-top: 72px;
 }
 
 .l-h1 {
@@ -1491,13 +1485,12 @@
   }
   .l-hero-bg,
   .l-hero-content,
-  .l-scroll-cue,
-  .l-hero-rising-curtain {
+  .l-scroll-cue {
     transform: none !important;
     opacity: 1 !important;
   }
-  .l-hero-rising-curtain {
-    display: none;
+  .l-hero {
+    position: relative;
   }
   .l-marquee-track,
   .l-scroll-chevron,

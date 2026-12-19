@@ -366,9 +366,8 @@ export default function Home() {
       <div className="l-scroll-progress-bar" aria-hidden="true" />
       <LandingNavbar onOpenDownload={() => setDownloadOpen(true)} />
 
-      {/* 1. HERO STAGE (Sticky Parallax + Rising Solid Curtain Cover) */}
-      <div className="l-hero-stage">
-        <section id="hero" className="l-hero">
+      {/* 1. STICKY HERO PARALLAX STAGE */}
+      <section id="hero" className="l-hero">
         <img
           src="/images/hero-atmosphere.jpg"
           alt=""
@@ -435,9 +434,7 @@ export default function Home() {
             />
           </svg>
         </a>
-        <div className="l-hero-rising-curtain" aria-hidden="true" />
-        </section>
-      </div>
+      </section>
 
       {/* RISING COLOR CURTAIN SHEET OVER HERO */}
       <div className="l-curtain-surface">
