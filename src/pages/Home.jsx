@@ -9,6 +9,7 @@ import {
   WebsiteBuilderMockup,
 } from '../components/FeatureMockups'
 import { LUSTRE_RELEASE } from '../lib/downloadConfig'
+import { createSmoothScrollEngine } from '../lib/smoothScroll'
 import '../styles/landing.css'
 
 function Reveal({ children, className = '', delayMs = 0 }) {
@@ -287,6 +288,57 @@ export default function Home() {
   const [openFaqIndices, setOpenFaqIndices] = useState(() => new Set([0]))
   const [mobileTestimonialIdx, setMobileTestimonialIdx] = useState(0)
   const [marqueePaused, setMarqueePaused] = useState(false)
+  const [tabPill, setTabPill] = useState({ left: 6, width: 0 })
+  const smoothScrollRef = useRef(null)
+  const tabsWrapRef = useRef(null)
+  const tabBtnRefs = useRef({})
+
+  useEffect(() => {
+    const engine = createSmoothScrollEngine()
+    smoothScrollRef.current = engine
+
+    const onAnchorClick = (e) => {
+      const a = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null
+      if (!a) return
+      const hash = a.getAttribute('href')
+      if (!hash || hash.length < 2) return
+      const target = document.getElementById(hash.slice(1))
+      if (!target) return
+      e.preventDefault()
+      const rect = target.getBoundingClientRect()
+      const destY = window.scrollY + rect.top - 56
+      engine.scrollTo(destY)
+    }
+
+    document.addEventListener('click', onAnchorClick)
+    return () => {
+      document.removeEventListener('click', onAnchorClick)
+      engine.destroy()
+      smoothScrollRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const measurePill = () => {
+      const btn = tabBtnRefs.current[activeWorkflowTab]
+      if (!btn) return
+      setTabPill({ left: btn.offsetLeft, width: btn.offsetWidth })
+    }
+    measurePill()
+    window.addEventListener('resize', measurePill)
+    return () => window.removeEventListener('resize', measurePill)
+  }, [activeWorkflowTab])
+
+  const handleCardPointerMove = (e) => {
+    const card =
+      e.target instanceof Element
+        ? e.target.closest('.l-stat-card, .l-shift-card, .l-feature-cell, .l-price-card')
+        : null
+    if (!card) return
+    const rect = card.getBoundingClientRect()
+    card.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+    card.style.setProperty('--my', `${e.clientY - rect.top}px`)
+  }
 
   const toggleFaq = (idx) => {
     setOpenFaqIndices((prev) => {
@@ -300,17 +352,23 @@ export default function Home() {
   const jumpToFeatureCard = (tabId) => {
     setActiveWorkflowTab(tabId)
     const el = document.getElementById(`feature-card-${tabId}`)
-    if (el) {
+    if (el && smoothScrollRef.current) {
+      const rect = el.getBoundingClientRect()
+      const centerOffset = Math.max(88, (window.innerHeight - rect.height) * 0.45)
+      smoothScrollRef.current.scrollTo(window.scrollY + rect.top - centerOffset)
+    } else if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }
 
   return (
-    <div className="lustre-landing-shell">
+    <div className="lustre-landing-shell" onPointerMove={handleCardPointerMove}>
+      <div className="l-scroll-progress-bar" aria-hidden="true" />
       <LandingNavbar onOpenDownload={() => setDownloadOpen(true)} />
 
-      {/* 1. HERO SECTION */}
-      <section id="hero" className="l-hero">
+      {/* 1. HERO STAGE (Sticky Parallax + Rising Solid Curtain Cover) */}
+      <div className="l-hero-stage">
+        <section id="hero" className="l-hero">
         <img
           src="/images/hero-atmosphere.jpg"
           alt=""
@@ -377,8 +435,12 @@ export default function Home() {
             />
           </svg>
         </a>
-      </section>
+        <div className="l-hero-rising-curtain" aria-hidden="true" />
+        </section>
+      </div>
 
+      {/* RISING COLOR CURTAIN SHEET OVER HERO */}
+      <div className="l-curtain-surface">
       {/* 2. BENEFITS / ANIMATED STATS */}
       <section id="benefits" className="l-section">
         <div className="l-container">
@@ -522,7 +584,22 @@ export default function Home() {
               <span className="l-h2-muted">everything your shop needs.</span>
             </h2>
 
-            <div className="l-feature-tabs" role="tablist" aria-label="Core Lustre modules">
+            <div
+              ref={tabsWrapRef}
+              className="l-feature-tabs"
+              role="tablist"
+              aria-label="Core Lustre modules"
+            >
+              {tabPill.width > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="l-sliding-pill"
+                  style={{
+                    width: `${tabPill.width}px`,
+                    transform: `translate3d(${tabPill.left}px, 0, 0)`,
+                  }}
+                />
+              )}
               {[
                 { id: 'website', label: 'Website & QR Menus' },
                 { id: 'loyalty', label: 'Loyalty Studio' },
@@ -530,6 +607,9 @@ export default function Home() {
               ].map((tab) => (
                 <button
                   key={tab.id}
+                  ref={(node) => {
+                    if (node) tabBtnRefs.current[tab.id] = node
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={activeWorkflowTab === tab.id}
@@ -988,7 +1068,12 @@ export default function Home() {
                     <span className="l-discount-badge">POPULAR</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 10 }}>
-                    <span className="l-price-value">₹{yearlyBilling ? '399' : '499'}</span>
+                    <span
+                      key={yearlyBilling ? 'growth-y' : 'growth-m'}
+                      className="l-price-value"
+                    >
+                      ₹{yearlyBilling ? '399' : '499'}
+                    </span>
                     <span style={{ fontSize: 13, color: '#99a0b0' }}>/ month</span>
                   </div>
                   <p className="l-card-body" style={{ marginTop: 10, fontSize: 14 }}>
@@ -1025,7 +1110,12 @@ export default function Home() {
                 <div>
                   <div style={{ fontSize: 18, fontWeight: 500 }}>Multi-Branch &amp; Stands</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 10 }}>
-                    <span className="l-price-value">₹{yearlyBilling ? '799' : '999'}</span>
+                    <span
+                      key={yearlyBilling ? 'multi-y' : 'multi-m'}
+                      className="l-price-value"
+                    >
+                      ₹{yearlyBilling ? '799' : '999'}
+                    </span>
                     <span style={{ fontSize: 13, color: '#99a0b0' }}>/ month</span>
                   </div>
                   <p className="l-card-body" style={{ marginTop: 10, fontSize: 14 }}>
@@ -1094,18 +1184,15 @@ export default function Home() {
                     onClick={() => toggleFaq(idx)}
                   >
                     <span>{item.q}</span>
-                    <span
-                      style={{
-                        fontSize: 20,
-                        color: '#99a0b0',
-                        lineHeight: 1,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {isOpen ? '−' : '+'}
+                    <span className={`l-faq-icon ${isOpen ? 'is-open' : ''}`} aria-hidden="true">
+                      +
                     </span>
                   </button>
-                  {isOpen && <div className="l-faq-answer">{item.a}</div>}
+                  <div className={`l-faq-collapse ${isOpen ? 'is-open' : ''}`}>
+                    <div className="l-faq-collapse-inner">
+                      <div className="l-faq-answer">{item.a}</div>
+                    </div>
+                  </div>
                 </div>
               )
             })}
@@ -1156,6 +1243,7 @@ export default function Home() {
       </section>
 
       <LandingFooter onOpenDownload={() => setDownloadOpen(true)} />
+      </div>
       <DownloadModal open={downloadOpen} onClose={() => setDownloadOpen(false)} />
     </div>
   )

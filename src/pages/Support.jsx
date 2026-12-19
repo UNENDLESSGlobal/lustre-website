@@ -42,7 +42,7 @@ export default function Support() {
                 onClick={() => setDownloadOpen(true)}
                 className="l-btn l-btn-outline"
               >
-                Download Latest APK (v1.1.1)
+                Download Latest APK (v1.1.2)
               </button>
             </div>
           </div>

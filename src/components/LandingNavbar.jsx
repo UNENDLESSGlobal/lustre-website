@@ -122,7 +122,7 @@ export default function LandingNavbar({ onOpenDownload }) {
             className="l-btn l-btn-primary"
             style={{ width: '100%' }}
           >
-            Download Lustre APK (v1.1.1)
+            Download Lustre APK (v1.1.2)
           </Link>
         </div>
       </div>

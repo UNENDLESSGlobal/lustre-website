@@ -1,0 +1,11 @@
+Lustre Android Release Checksums — v1.1.2 (Build 5)
+Package ID: dev.uselustre.lustre
+Minimum Android: Android 7.0 (API 24)
+Target SDK: API 36
+Release Keystore Certificate SHA-1: 54:7D:F2:83:8B:DF:C2:84:86:2B:92:8C:B4:BA:72:E7:03:78:D3:55
+Release Keystore Certificate SHA-256: F2:65:F6:2E:D8:8C:45:0C:15:2C:3A:2C:BE:E1:D2:E2:0F:64:0B:D4:1C:D5:19:27:39:38:6F:FC:2B:61:DE:76
+
+Builds:
+205914a63f25ee2440ed0a9f321da333d54baf5d818d549e91bef6d25fb6baa5  lustre-v1.1.2-arm64.apk (30.9 MB, arm64-v8a)
+c5a54a6a3cc859c01ec5959ab2bae021da34a7769a55a460f4f674f0d8b5db6c  lustre-v1.1.2-armeabi-v7a.apk (27.3 MB, armeabi-v7a)
+45e8981bb8c6ff40e680b203e4dca90ea8ba27c80f03c6e8812ef06eb5b216e  lustre-v1.1.2-universal.apk (85.8 MB, universal)

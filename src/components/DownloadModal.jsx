@@ -181,7 +181,7 @@ export function DownloadExperiencePanel({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <a
               href={LUSTRE_RELEASE.checksumsFile}
-              download="lustre-v1.1.1-checksums.txt"
+              download="lustre-v1.1.2-checksums.txt"
               className="l-btn l-btn-outline"
               style={{ flex: 1, minHeight: 38, fontSize: 13 }}
             >

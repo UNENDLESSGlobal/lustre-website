@@ -6,9 +6,9 @@ interface DownloadEnv {
 }
 
 const ARCH_FILES = {
-  'arm64-v8a': 'lustre-v1.1.1-arm64.apk',
-  'armeabi-v7a': 'lustre-v1.1.1-armeabi-v7a.apk',
-  universal: 'lustre-v1.1.1-universal.apk',
+  'arm64-v8a': 'lustre-v1.1.2-arm64.apk',
+  'armeabi-v7a': 'lustre-v1.1.2-armeabi-v7a.apk',
+  universal: 'lustre-v1.1.2-universal.apk',
 } as const;
 
 type ArchId = keyof typeof ARCH_FILES;
@@ -47,7 +47,7 @@ export async function onRequestGet(ctx: {
   const candidates = [
     configured?.trim(),
     `${supaBase}/storage/v1/object/public/app-releases/${filename}`,
-    `https://github.com/UNENDLESSGlobal/lustre-website/releases/download/v1.1.1/${filename}`,
+    `https://github.com/UNENDLESSGlobal/lustre-website/releases/download/v1.1.2/${filename}`,
   ].filter((u): u is string => Boolean(u));
 
   for (const target of candidates) {

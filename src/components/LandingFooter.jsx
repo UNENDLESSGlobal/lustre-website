@@ -83,7 +83,7 @@ export default function LandingFooter({ onOpenDownload }) {
 
         <div className="l-footer-bottom">
           <span>© 2026 Lustre · Built for local businesses</span>
-          <span>Android App v1.1.1 · Web Platform</span>
+          <span>Android App v1.1.2 · Web Platform</span>
         </div>
       </div>
     </footer>

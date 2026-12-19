@@ -117,7 +117,7 @@ export default function LegalPage({ doc = 'privacy' }) {
               <div>
                 <h2>1. Scope of the Lustre Platform</h2>
                 <p>
-                  Lustre provides an Android business management application (<code>v1.1.1</code>)
+                  Lustre provides an Android business management application (<code>v1.1.2</code>)
                   and hosted public storefront platform (<code>uselustre.pages.dev</code>) enabling
                   local businesses to publish mobile websites, QR menus/catalogues, customer review
                   workflows, enquiry forms, and loyalty reward programs.
