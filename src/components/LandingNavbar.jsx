@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { APK_DOWNLOAD_URL, hasApkDownloadUrl } from '../lib/downloadConfig'
 
 export function LustreBrandMark({ size = 22 }) {
   return (
@@ -12,7 +13,40 @@ export function LustreBrandMark({ size = 22 }) {
   )
 }
 
-export default function LandingNavbar({ onOpenDownload }) {
+export function DownloadActionButton({
+  className = 'l-btn l-btn-primary',
+  style,
+  label = 'Download app',
+  comingSoonLabel = 'Download coming soon',
+}) {
+  if (!hasApkDownloadUrl()) {
+    return (
+      <button
+        type="button"
+        disabled
+        aria-disabled="true"
+        className={className}
+        style={{ opacity: 0.65, cursor: 'not-allowed', ...style }}
+      >
+        {comingSoonLabel}
+      </button>
+    )
+  }
+
+  return (
+    <a
+      href={APK_DOWNLOAD_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+      style={style}
+    >
+      {label}
+    </a>
+  )
+}
+
+export default function LandingNavbar() {
   const [scrolled, setScrolled] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const location = useLocation()
@@ -31,14 +65,6 @@ export default function LandingNavbar({ onOpenDownload }) {
 
   const sectionHref = (id) => (isHome ? `#${id}` : `/#${id}`)
 
-  const handleDownloadClick = (e) => {
-    if (onOpenDownload) {
-      e.preventDefault()
-      setDrawerOpen(false)
-      onOpenDownload()
-    }
-  }
-
   return (
     <>
       <header className={`l-nav ${scrolled || drawerOpen ? 'is-scrolled' : ''}`}>
@@ -49,37 +75,23 @@ export default function LandingNavbar({ onOpenDownload }) {
           </Link>
 
           <nav className="l-nav-center" aria-label="Primary navigation">
-            <a href={sectionHref('benefits')} className="l-nav-link">
-              Benefits
-            </a>
             <a href={sectionHref('features')} className="l-nav-link">
               Features
             </a>
-            <a href={sectionHref('pricing')} className="l-nav-link">
-              Pricing
+            <a href={sectionHref('how-it-works')} className="l-nav-link">
+              How it works
             </a>
-            <a href={sectionHref('faq')} className="l-nav-link">
-              FAQ
+            <a href={sectionHref('contact')} className="l-nav-link">
+              Contact
             </a>
-            <Link to="/products" className="l-nav-link">
-              QR Stands
-            </Link>
           </nav>
 
           <div className="l-nav-actions">
-            <Link to="/support" className="l-nav-link">
-              Support
-            </Link>
-            <Link
-              to="/download"
-              onClick={handleDownloadClick}
+            <DownloadActionButton
               className="l-btn l-btn-outline"
-            >
-              <span className="l-btn-roll">
-                <span>Download App</span>
-                <span aria-hidden="true">Download App</span>
-              </span>
-            </Link>
+              label="Download app"
+              comingSoonLabel="Download coming soon"
+            />
           </div>
 
           <button
@@ -97,33 +109,22 @@ export default function LandingNavbar({ onOpenDownload }) {
       </header>
 
       <div className={`l-mobile-drawer ${drawerOpen ? 'is-open' : ''}`} aria-hidden={!drawerOpen}>
-        <a href={sectionHref('benefits')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
-          Benefits
-        </a>
         <a href={sectionHref('features')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
           Features
         </a>
-        <a href={sectionHref('pricing')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
-          Pricing
+        <a href={sectionHref('how-it-works')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
+          How it works
         </a>
-        <a href={sectionHref('faq')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
-          FAQ
+        <a href={sectionHref('contact')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
+          Contact
         </a>
-        <Link to="/products" className="l-nav-link">
-          QR Stands
-        </Link>
-        <Link to="/support" className="l-nav-link">
-          Support
-        </Link>
         <div style={{ display: 'flex', gap: 10, paddingTop: 8 }}>
-          <Link
-            to="/download"
-            onClick={handleDownloadClick}
+          <DownloadActionButton
             className="l-btn l-btn-primary"
             style={{ width: '100%' }}
-          >
-            Download Lustre APK (v1.1.2)
-          </Link>
+            label="Download app"
+            comingSoonLabel="Download coming soon"
+          />
         </div>
       </div>
     </>

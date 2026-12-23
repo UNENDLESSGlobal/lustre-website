@@ -1,55 +1,70 @@
-import { useState } from 'react'
-import LandingNavbar from '../components/LandingNavbar'
+import LandingNavbar, { DownloadActionButton } from '../components/LandingNavbar'
 import LandingFooter from '../components/LandingFooter'
-import DownloadModal from '../components/DownloadModal'
-import { LUSTRE_CONTACT_EMAIL } from '../lib/downloadConfig'
+import {
+  LUSTRE_CONTACT_EMAIL,
+  LUSTRE_CONTACT_INSTAGRAM,
+  LUSTRE_CONTACT_INSTAGRAM_URL,
+  LUSTRE_CONTACT_WHATSAPP,
+  LUSTRE_CONTACT_WHATSAPP_URL,
+} from '../lib/downloadConfig'
 import '../styles/landing.css'
 
 export default function Support() {
-  const [downloadOpen, setDownloadOpen] = useState(false)
-
   return (
     <div className="lustre-landing-shell">
-      <LandingNavbar onOpenDownload={() => setDownloadOpen(true)} />
+      <LandingNavbar />
       <main className="l-section" style={{ paddingTop: 132 }}>
         <div className="l-container">
           <div className="l-section-head">
             <span className="l-eyebrow">
-              <span className="l-eyebrow-plus">+</span> SUPPORT
+              <span className="l-eyebrow-plus">+</span> Support
             </span>
             <h1 className="l-h2">
-              How can we help?
-              <span className="l-h2-muted">Direct team support.</span>
+              Need help with Lustre?
             </h1>
             <p className="l-lead">
-              Need help connecting Google Drive, claiming your shop @username, setting up loyalty
-              rewards, or ordering custom QR stands? Reach out anytime.
+              Reach out for help setting up your shop website, table QR codes, loyalty points, or
+              Google Drive backup.
             </p>
           </div>
 
           <div
             className="l-legal-card"
-            style={{ maxWidth: 620, textAlign: 'center', padding: '36px 28px' }}
+            style={{ maxWidth: 620, textAlign: 'center', padding: '36px 28px', margin: '0 auto' }}
           >
-            <h2 style={{ marginTop: 0 }}>Email Lustre Support</h2>
-            <p>We typically reply within 24 hours for app setup, Drive verification, and orders.</p>
-            <div style={{ marginTop: 22, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-              <a href={`mailto:${LUSTRE_CONTACT_EMAIL}`} className="l-btn l-btn-primary">
-                {LUSTRE_CONTACT_EMAIL}
+            <div style={{ display: 'grid', gap: 12 }}>
+              <a
+                href={LUSTRE_CONTACT_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="l-btn l-btn-primary"
+              >
+                WhatsApp: {LUSTRE_CONTACT_WHATSAPP}
               </a>
-              <button
-                type="button"
-                onClick={() => setDownloadOpen(true)}
+              <a href={`mailto:${LUSTRE_CONTACT_EMAIL}`} className="l-btn l-btn-outline">
+                Email: {LUSTRE_CONTACT_EMAIL}
+              </a>
+              <a
+                href={LUSTRE_CONTACT_INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="l-btn l-btn-outline"
               >
-                Download Latest APK (v1.1.2)
-              </button>
+                Instagram: {LUSTRE_CONTACT_INSTAGRAM}
+              </a>
+              <div style={{ paddingTop: 8 }}>
+                <DownloadActionButton
+                  className="l-btn l-btn-outline"
+                  style={{ width: '100%' }}
+                  label="Download app"
+                  comingSoonLabel="Download coming soon"
+                />
+              </div>
             </div>
           </div>
         </div>
       </main>
-      <LandingFooter onOpenDownload={() => setDownloadOpen(true)} />
-      <DownloadModal open={downloadOpen} onClose={() => setDownloadOpen(false)} />
+      <LandingFooter />
     </div>
   )
 }

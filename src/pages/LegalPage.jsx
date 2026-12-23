@@ -117,10 +117,10 @@ export default function LegalPage({ doc = 'privacy' }) {
               <div>
                 <h2>1. Scope of the Lustre Platform</h2>
                 <p>
-                  Lustre provides an Android business management application (<code>v1.1.2</code>)
-                  and hosted public storefront platform (<code>uselustre.pages.dev</code>) enabling
-                  local businesses to publish mobile websites, QR menus/catalogues, customer review
-                  workflows, enquiry forms, and loyalty reward programs.
+                  Lustre provides an Android business management application and hosted public
+                  storefront platform (<code>uselustre.pages.dev</code>) enabling restaurants and
+                  cafés to publish mobile websites, table QR menus, WhatsApp ordering, and loyalty
+                  points programs.
                 </p>
 
                 <h2>2. Shop Owner Responsibilities &amp; Industry Compliance</h2>
@@ -133,12 +133,12 @@ export default function LegalPage({ doc = 'privacy' }) {
                   before publishing photos or identifiable details of minors.
                 </p>
 
-                <h2>3. Usernames &amp; 90-Day Redirect Aliases</h2>
+                <h2>3. Usernames &amp; Permanent Redirect Aliases</h2>
                 <p>
                   Shop owners may claim an available <code>@username</code> subject to reserved-word
                   protections and non-impersonation rules. When you change your username, Lustre
-                  retains the previous handle as an automatic 90-day 301 redirect alias so printed QR
-                  codes and shared links continue resolving to your active shop.
+                  retains the previous handle as a redirect alias so printed QR codes and table
+                  links continue resolving to your active shop.
                 </p>
 
                 <h2>4. Connected Google Drive Media &amp; Content Rights</h2>

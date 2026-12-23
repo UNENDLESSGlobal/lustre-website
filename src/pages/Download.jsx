@@ -1,20 +1,16 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import LandingNavbar from '../components/LandingNavbar'
 import LandingFooter from '../components/LandingFooter'
 import { DownloadExperiencePanel } from '../components/DownloadModal'
 import '../styles/landing.css'
 
 export default function Download() {
-  const [params] = useSearchParams()
-  const arch = params.get('arch') || 'arm64-v8a'
-  const mirrorPending = params.get('mirror') === 'pending'
-
   return (
     <div className="lustre-landing-shell">
       <LandingNavbar />
       <main className="l-section" style={{ paddingTop: 120 }}>
         <div className="l-container">
-          <div style={{ maxWidth: 740, margin: '0 auto 20px' }}>
+          <div style={{ maxWidth: 700, margin: '0 auto 20px' }}>
             <Link
               to="/"
               style={{
@@ -29,12 +25,9 @@ export default function Download() {
           </div>
           <div
             className="l-legal-card"
-            style={{ maxWidth: 740, padding: '30px' }}
+            style={{ maxWidth: 700, padding: '30px' }}
           >
-            <DownloadExperiencePanel
-              initialArch={arch}
-              mirrorPending={mirrorPending}
-            />
+            <DownloadExperiencePanel />
           </div>
         </div>
       </main>

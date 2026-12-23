@@ -1,12 +1,14 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { LustreBrandMark } from './LandingNavbar'
-import { LUSTRE_CONTACT_EMAIL } from '../lib/downloadConfig'
+import {
+  LUSTRE_CONTACT_EMAIL,
+  LUSTRE_CONTACT_INSTAGRAM,
+  LUSTRE_CONTACT_INSTAGRAM_URL,
+  LUSTRE_CONTACT_WHATSAPP,
+  LUSTRE_CONTACT_WHATSAPP_URL,
+} from '../lib/downloadConfig'
 
-export default function LandingFooter({ onOpenDownload }) {
-  const location = useLocation()
-  const isHome = location.pathname === '/'
-  const sectionHref = (id) => (isHome ? `#${id}` : `/#${id}`)
-
+export default function LandingFooter() {
   return (
     <footer className="l-footer">
       <div className="l-container">
@@ -16,74 +18,61 @@ export default function LandingFooter({ onOpenDownload }) {
               <LustreBrandMark size={20} />
               <span>Lustre</span>
             </Link>
-            <p className="l-card-body" style={{ maxWidth: 280 }}>
-              The Android app for local businesses to run mobile-first websites, QR menus, and
-              customer loyalty—with zero marketplace commissions.
+            <p className="l-card-body" style={{ maxWidth: 300 }}>
+              An Android app for restaurants and cafés to manage table QR menus, orders, loyalty
+              points, and a simple shop website.
             </p>
           </div>
 
           <div>
-            <h4 className="l-footer-heading">Navigation</h4>
+            <h4 className="l-footer-heading">Contact</h4>
             <ul className="l-footer-links">
               <li>
-                <a href={sectionHref('benefits')}>Why It Matters</a>
+                <a
+                  href={LUSTRE_CONTACT_WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp: {LUSTRE_CONTACT_WHATSAPP}
+                </a>
               </li>
               <li>
-                <a href={sectionHref('features')}>Features</a>
+                <a href={`mailto:${LUSTRE_CONTACT_EMAIL}`}>{LUSTRE_CONTACT_EMAIL}</a>
               </li>
               <li>
-                <a href={sectionHref('pricing')}>Pricing</a>
-              </li>
-              <li>
-                <a href={sectionHref('faq')}>FAQ</a>
+                <a
+                  href={LUSTRE_CONTACT_INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Instagram: {LUSTRE_CONTACT_INSTAGRAM}
+                </a>
               </li>
             </ul>
           </div>
 
           <div>
-            <h4 className="l-footer-heading">Product</h4>
+            <h4 className="l-footer-heading">Links</h4>
             <ul className="l-footer-links">
               <li>
-                <Link
-                  to="/download"
-                  onClick={(e) => {
-                    if (onOpenDownload) {
-                      e.preventDefault()
-                      onOpenDownload()
-                    }
-                  }}
-                >
-                  Download Android APK
-                </Link>
-              </li>
-              <li>
-                <Link to="/products">QR Stands</Link>
+                <Link to="/download">Download app</Link>
               </li>
               <li>
                 <Link to="/support">Support</Link>
               </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="l-footer-heading">Legal</h4>
-            <ul className="l-footer-links">
               <li>
                 <Link to="/privacy">Privacy Policy</Link>
               </li>
               <li>
                 <Link to="/terms">Terms &amp; Conditions</Link>
               </li>
-              <li>
-                <a href={`mailto:${LUSTRE_CONTACT_EMAIL}`}>{LUSTRE_CONTACT_EMAIL}</a>
-              </li>
             </ul>
           </div>
         </div>
 
         <div className="l-footer-bottom">
-          <span>© 2026 Lustre · Built for local businesses</span>
-          <span>Android App v1.1.2 · Web Platform</span>
+          <span>© 2026 Lustre</span>
+          <span>For restaurants and cafés</span>
         </div>
       </div>
     </footer>
