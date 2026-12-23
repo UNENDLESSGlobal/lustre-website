@@ -1,5 +1,6 @@
 import { normalizeLang } from '../_lib/i18n.ts';
 import { isShopIdentifier } from '../_lib/public_id.ts';
+import { renderRestaurantSimpleWebsite } from '../_lib/render_restaurant_simple.ts';
 import {
   renderNotFoundPage,
   renderPublicShopWebsite,
@@ -109,18 +110,27 @@ export async function onRequestGet(ctx: {
 
     ctx.waitUntil(bumpCounter(ctx.env, shop.id, 'page_view'));
 
-    const html = await renderPublicShopWebsite({
-      shop,
-      website,
-      rewards: rewardsRes.data ?? [],
-      groups: catsRes.data ?? [],
-      items: itemsRes.data ?? [],
-      media: visibleMedia,
-      reviews,
-      ratingSummary: { average: avg, count: reviews.length },
-      baseUrl: getPublicBaseUrl(ctx.env, url.origin),
-      lang,
-    });
+    const bType = (shop.business_type ?? shop.category ?? '').toLowerCase();
+    const html = (bType === 'restaurant' || bType === 'cafe')
+      ? renderRestaurantSimpleWebsite({
+          shop,
+          website,
+          groups: catsRes.data ?? [],
+          items: itemsRes.data ?? [],
+          baseUrl: getPublicBaseUrl(ctx.env, url.origin),
+        })
+      : await renderPublicShopWebsite({
+          shop,
+          website,
+          rewards: rewardsRes.data ?? [],
+          groups: catsRes.data ?? [],
+          items: itemsRes.data ?? [],
+          media: visibleMedia,
+          reviews,
+          ratingSummary: { average: avg, count: reviews.length },
+          baseUrl: getPublicBaseUrl(ctx.env, url.origin),
+          lang,
+        });
 
     const response = new Response(html, {
       status: 200,

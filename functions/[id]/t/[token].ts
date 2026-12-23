@@ -1,11 +1,13 @@
 import { normalizeLang } from '../../_lib/i18n.ts';
 import { isShopIdentifier } from '../../_lib/public_id.ts';
+import { renderRestaurantSimpleWebsite } from '../../_lib/render_restaurant_simple.ts';
 import {
   renderNotFoundPage,
   renderPublicItemsPage,
   type PublicItem,
   type PublicItemGroup,
   type PublicShop,
+  type PublicWebsite,
 } from '../../_lib/render_public.ts';
 import {
   bumpCounter,
@@ -51,7 +53,11 @@ export async function onRequestGet(ctx: {
     });
   }
 
-  const [catsRes, itemsRes, tableRes] = await Promise.all([
+  const [siteRes, catsRes, itemsRes, tableRes] = await Promise.all([
+    supabaseServiceFetch<PublicWebsite[]>(
+      ctx.env,
+      `websites?shop_id=eq.${encodeURIComponent(shop.id)}&limit=1`,
+    ),
     supabaseServiceFetch<PublicItemGroup[]>(
       ctx.env,
       `menu_categories?shop_id=eq.${encodeURIComponent(shop.id)}&order=sort_order.asc`,
@@ -84,17 +90,30 @@ export async function onRequestGet(ctx: {
 
   ctx.waitUntil(bumpCounter(ctx.env, shop.id, 'items_view'));
 
-  const html = renderPublicItemsPage({
-    shop,
-    groups: catsRes.data ?? [],
-    items: itemsRes.data ?? [],
-    baseUrl: getPublicBaseUrl(ctx.env, url.origin),
-    lang,
-    tableNumber: tableLabel,
-    tableLabel,
-    tableToken,
-    tableNotice,
-  });
+  const bType = (shop.business_type ?? shop.category ?? '').toLowerCase();
+  const website = siteRes.data?.[0];
+  const html = ((bType === 'restaurant' || bType === 'cafe') && website)
+    ? renderRestaurantSimpleWebsite({
+        shop,
+        website,
+        groups: catsRes.data ?? [],
+        items: itemsRes.data ?? [],
+        baseUrl: getPublicBaseUrl(ctx.env, url.origin),
+        tableLabel,
+        tableToken,
+        tableNotice,
+      })
+    : renderPublicItemsPage({
+        shop,
+        groups: catsRes.data ?? [],
+        items: itemsRes.data ?? [],
+        baseUrl: getPublicBaseUrl(ctx.env, url.origin),
+        lang,
+        tableNumber: tableLabel,
+        tableLabel,
+        tableToken,
+        tableNotice,
+      });
 
   return new Response(html, {
     status: 200,
