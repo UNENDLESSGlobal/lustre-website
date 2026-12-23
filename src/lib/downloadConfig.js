@@ -6,11 +6,12 @@
  * While this string is empty, buttons stay disabled and show
  * "Download coming soon".
  */
-export const APK_DOWNLOAD_URL = '';
+export const APK_DOWNLOAD_URL =
+  'https://drive.google.com/file/d/110LIpdu3ACTtrVB3YAjnPaEL7ngK2Lom/view?usp=sharing';
 
 export const LUSTRE_RELEASE = {
-  version: '1.5.0',
-  buildNumber: 11,
+  version: '1.6.1',
+  buildNumber: 13,
   packageId: 'dev.uselustre.lustre',
   minAndroid: 'Android 6.0+ (API 23)',
 };
