@@ -12,6 +12,7 @@ import {
 import {
   bumpCounter,
   getPublicBaseUrl,
+  isShopSubscriptionActive,
   resolveShopByIdentifier,
   supabaseServiceFetch,
   type Env,
@@ -74,12 +75,15 @@ export async function onRequestGet(ctx: {
       : Promise.resolve({ ok: true, status: 200, data: [] }),
   ]);
 
+  const subActive = isShopSubscriptionActive(shop);
   const tableRow = tableRes.data?.[0];
   let tableLabel: string | null = null;
   let tableToken: string | null = null;
   let tableNotice: string | null = null;
 
-  if (tableRow && tableRow.enabled) {
+  if (!subActive) {
+    tableNotice = 'Table QR ordering is currently unavailable for this shop. You can still view the menu.';
+  } else if (tableRow && tableRow.enabled) {
     tableLabel = tableRow.label;
     tableToken = rawToken;
   } else {
@@ -102,6 +106,7 @@ export async function onRequestGet(ctx: {
         tableLabel,
         tableToken,
         tableNotice,
+        orderingDisabled: !subActive,
       })
     : renderPublicItemsPage({
         shop,

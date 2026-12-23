@@ -15,6 +15,7 @@ import {
 import {
   bumpCounter,
   getPublicBaseUrl,
+  isShopSubscriptionActive,
   resolveShopByIdentifier,
   supabaseServiceFetch,
   type Env,
@@ -111,6 +112,7 @@ export async function onRequestGet(ctx: {
     ctx.waitUntil(bumpCounter(ctx.env, shop.id, 'page_view'));
 
     const bType = (shop.business_type ?? shop.category ?? '').toLowerCase();
+    const orderingDisabled = !isShopSubscriptionActive(shop);
     const html = (bType === 'restaurant' || bType === 'cafe')
       ? renderRestaurantSimpleWebsite({
           shop,
@@ -118,6 +120,7 @@ export async function onRequestGet(ctx: {
           groups: catsRes.data ?? [],
           items: itemsRes.data ?? [],
           baseUrl: getPublicBaseUrl(ctx.env, url.origin),
+          orderingDisabled,
         })
       : await renderPublicShopWebsite({
           shop,

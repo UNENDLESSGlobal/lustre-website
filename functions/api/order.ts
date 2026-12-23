@@ -1,6 +1,6 @@
 import { buildWhatsAppLink, normalizePhone } from '../_lib/phone.ts';
 import { buildWhatsAppOrderMessage } from '../_lib/public_builders.ts';
-import { bumpCounter, checkRateLimit, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import { bumpCounter, checkRateLimit, isShopSubscriptionActive, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
 
 interface OrderItemInput {
   menu_item_id?: string;
@@ -117,9 +117,9 @@ export async function onRequestPost(ctx: {
     });
   }
 
-  const shopRes = await supabaseServiceFetch<Array<{ id: string; name: string; whatsapp_number: string; phone: string }>>(
+  const shopRes = await supabaseServiceFetch<Array<{ id: string; name: string; whatsapp_number: string; phone: string; plan?: string; trial_ends_at?: string | null }>>(
     ctx.env,
-    `shops?id=eq.${encodeURIComponent(shopId)}&status=eq.active&select=id,name,whatsapp_number,phone&limit=1`,
+    `shops?id=eq.${encodeURIComponent(shopId)}&status=eq.active&select=id,name,whatsapp_number,phone,plan,trial_ends_at&limit=1`,
   );
   const shop = shopRes.data?.[0];
   if (!shop) {
@@ -127,6 +127,16 @@ export async function onRequestPost(ctx: {
       status: 404,
       headers: { 'Content-Type': 'application/json' },
     });
+  }
+
+  if (!isShopSubscriptionActive(shop)) {
+    return new Response(
+      JSON.stringify({ error: 'Online ordering is currently unavailable for this shop.' }),
+      {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 
   const rpcRes = await supabaseServiceFetch<OrderRpcResponse>(ctx.env, 'rpc/create_public_order', {

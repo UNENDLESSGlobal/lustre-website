@@ -128,6 +128,18 @@ export async function checkRateLimit(
 
 export type CounterKey = 'page_view' | 'items_view' | 'order_sent' | 'request_sent';
 
+export function isShopSubscriptionActive(shop: {
+  plan?: string | null;
+  trial_ends_at?: string | null;
+} | null | undefined): boolean {
+  if (!shop) return false;
+  const plan = (shop.plan ?? 'free').toLowerCase();
+  if (plan === 'pro') return true;
+  if (!shop.trial_ends_at) return false;
+  const endsMs = Date.parse(shop.trial_ends_at);
+  return Number.isFinite(endsMs) && Date.now() < endsMs;
+}
+
 export async function bumpCounter(
   env: Env,
   shopId: string,

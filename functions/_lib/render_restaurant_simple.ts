@@ -43,8 +43,10 @@ export function renderRestaurantSimpleWebsite(opts: {
   tableLabel?: string | null;
   tableToken?: string | null;
   tableNotice?: string | null;
+  orderingDisabled?: boolean;
 }): string {
   const { shop, website } = opts;
+  const orderingDisabled = opts.orderingDisabled === true;
   const handle = getShopHandle(shop);
   const rawLoyalty = ((shop as { loyalty_config?: Record<string, unknown> | null }).loyalty_config ?? {}) as Record<string, unknown>;
   const simpleFromShop = (rawLoyalty.websiteSimple && typeof rawLoyalty.websiteSimple === 'object')
@@ -119,7 +121,7 @@ export function renderRestaurantSimpleWebsite(opts: {
       <div class="dish-body">
         <div class="dish-top">
           ${grpName ? `<span class="dish-cat">${escapeHtml(grpName)}</span>` : '<span></span>'}
-          ${pts > 0 ? `<span class="pts-pill">Free with ${pts} pts</span>` : ''}
+          ${!orderingDisabled && pts > 0 ? `<span class="pts-pill">Free with ${pts} pts</span>` : ''}
         </div>
         <h3 class="dish-title">
           ${veg ? `<span class="diet-mark ${veg === 'nonveg' ? 'nonveg' : veg === 'egg' ? 'egg' : 'veg'}" aria-label="${escapeHtml(veg)}"></span>` : ''}
@@ -134,11 +136,13 @@ export function renderRestaurantSimpleWebsite(opts: {
           .join('')}</div>` : ''}
         <div class="dish-foot">
           <span class="dish-price" id="dp-${escapeHtml(it.id)}">₹${basePrice}</span>
-          <div class="qty-ctl" data-id="${escapeHtml(it.id)}" data-name="${escapeHtml(it.name)}" data-price="${basePrice}" data-pts="${pts}" data-variant="${escapeHtml(variants[0]?.label ? String(variants[0].label) : '')}">
+          ${orderingDisabled
+            ? ''
+            : `<div class="qty-ctl" data-id="${escapeHtml(it.id)}" data-name="${escapeHtml(it.name)}" data-price="${basePrice}" data-pts="${pts}" data-variant="${escapeHtml(variants[0]?.label ? String(variants[0].label) : '')}">
             <button type="button" class="q-dec" aria-label="Remove one">−</button>
             <span class="q-val">0</span>
             <button type="button" class="q-inc" aria-label="Add one">+</button>
-          </div>
+          </div>`}
         </div>
       </div>
     </article>`;
@@ -267,14 +271,16 @@ ${hasTopBar ? `<div class="topbar"><div class="wrap">
     <span class="brand-name serif">${safeShopName}</span>
   </a>
   <nav class="nav-links" aria-label="Primary">${navLinks.join('')}</nav>
-  <a href="#menu" class="btn">Order menu</a>
+  <a href="#menu" class="btn">${orderingDisabled ? 'View menu' : 'Order menu'}</a>
 </div></header>
 
 <main id="top">
   <section class="hero"><div class="wrap hero-grid">
     <div>
-      ${opts.tableLabel ? `<div class="table-chip">You are ordering from ${escapeHtml(opts.tableLabel)}</div>` : ''}
-      ${opts.tableNotice ? `<div class="notice-chip">${escapeHtml(opts.tableNotice)}</div>` : ''}
+      ${!orderingDisabled && opts.tableLabel ? `<div class="table-chip">You are ordering from ${escapeHtml(opts.tableLabel)}</div>` : ''}
+      ${orderingDisabled
+        ? `<div class="notice-chip">${escapeHtml(opts.tableNotice || 'Online ordering is currently unavailable. Menu is shown for viewing only.')}</div>`
+        : (opts.tableNotice ? `<div class="notice-chip">${escapeHtml(opts.tableNotice)}</div>` : '')}
       <h1>${safeShopName}</h1>
       ${about ? `<p class="lead">${escapeHtml(about)}</p>` : ''}
       <div class="hero-cta">
@@ -411,7 +417,7 @@ ${hasTopBar ? `<div class="topbar"><div class="wrap">
 </div>
 
 <script>(function(){
-var shopId=${JSON.stringify(shop.id)},tableToken=${JSON.stringify(opts.tableToken ?? '')},cart={},grp="",veg=false,q="",idem="",busy=false;
+var shopId=${JSON.stringify(shop.id)},tableToken=${JSON.stringify(orderingDisabled ? '' : (opts.tableToken ?? ''))},orderingDisabled=${orderingDisabled ? 'true' : 'false'},cart={},grp="",veg=false,q="",idem="",busy=false;
 try{var sn=localStorage.getItem("lustre_cust_name"),sp=localStorage.getItem("lustre_cust_phone");if(sn)document.getElementById("o-name").value=sn;if(sp)document.getElementById("o-phone").value=sp;}catch(_){}
 function mkIdem(){return "ord-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);}
 function applyFilter(){
@@ -482,7 +488,7 @@ document.getElementById("open-cart").addEventListener("click",function(){
 document.getElementById("cls-modal").addEventListener("click",function(){md.classList.remove("open");});
 document.getElementById("done-close").addEventListener("click",function(){md.classList.remove("open");});
 document.getElementById("place-btn").addEventListener("click",function(){
-  if(busy)return;
+  if(busy||orderingDisabled)return;
   var err=document.getElementById("o-err");function bad(m){err.textContent=m;err.style.display="block";}
   var nm=document.getElementById("o-name").value.trim();
   var ph=document.getElementById("o-phone").value.replace(/\\D/g,"");

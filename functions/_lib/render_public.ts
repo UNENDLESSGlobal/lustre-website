@@ -20,6 +20,9 @@ export interface PublicShop {
   whatsapp_number: string;
   address: string;
   city: string;
+  plan?: string;
+  trial_started_at?: string | null;
+  trial_ends_at?: string | null;
   pincode: string;
   hours: Record<string, string>;
   logo_url?: string | null;
