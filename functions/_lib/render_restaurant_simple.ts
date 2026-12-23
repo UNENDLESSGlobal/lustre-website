@@ -46,7 +46,11 @@ export function renderRestaurantSimpleWebsite(opts: {
 }): string {
   const { shop, website } = opts;
   const handle = getShopHandle(shop);
-  const cfg = ((website.published_config ?? website.config ?? website.draft_config ?? {}) as Record<string, unknown>);
+  const rawLoyalty = ((shop as { loyalty_config?: Record<string, unknown> | null }).loyalty_config ?? {}) as Record<string, unknown>;
+  const simpleFromShop = (rawLoyalty.websiteSimple && typeof rawLoyalty.websiteSimple === 'object')
+    ? (rawLoyalty.websiteSimple as Record<string, unknown>)
+    : null;
+  const cfg = simpleFromShop ?? ((website.published_config ?? website.config ?? website.draft_config ?? {}) as Record<string, unknown>);
   const toggles = ((cfg.simpleToggles ?? {}) as Record<string, unknown>);
   const accent = cleanStr(shop.settings?.accent) || '#C8432F';
   const menuUrl = `/${encodeURIComponent(handle)}/menu`;
