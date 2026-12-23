@@ -15,7 +15,7 @@ export default function LandingFooter() {
         <div className="l-footer-grid">
           <div>
             <Link to="/" className="l-brand" style={{ marginBottom: 14 }}>
-              <LustreBrandMark size={20} />
+              <LustreBrandMark size={30} />
               <span>Lustre</span>
             </Link>
             <p className="l-card-body" style={{ maxWidth: 300 }}>

@@ -2,14 +2,23 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { APK_DOWNLOAD_URL, hasApkDownloadUrl } from '../lib/downloadConfig'
 
-export function LustreBrandMark({ size = 22 }) {
+export function LustreBrandMark({ size = 28 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3" y="3" width="8" height="8" rx="2.4" fill="#ffffff" />
-      <rect x="13" y="3" width="8" height="8" rx="2.4" fill="#ffffff" fillOpacity="0.62" />
-      <rect x="3" y="13" width="8" height="8" rx="2.4" fill="#ffffff" fillOpacity="0.62" />
-      <path d="M17 12.5L21 17L17 21.5L13 17L17 12.5Z" fill="#e29a5e" />
-    </svg>
+    <img
+      src="/images/lustre-logo.png"
+      alt=""
+      width={size}
+      height={size}
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.24),
+        objectFit: 'cover',
+        display: 'block',
+        flexShrink: 0,
+      }}
+    />
   )
 }
 
@@ -70,7 +79,7 @@ export default function LandingNavbar() {
       <header className={`l-nav ${scrolled || drawerOpen ? 'is-scrolled' : ''}`}>
         <div className="l-nav-inner">
           <Link to="/" className="l-brand" aria-label="Lustre home">
-            <LustreBrandMark size={22} />
+            <LustreBrandMark size={30} />
             <span>Lustre</span>
           </Link>
 
