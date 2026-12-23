@@ -116,6 +116,36 @@ export async function onRequestPost(ctx: {
     );
     if (!seenRes.data || seenRes.data.length === 0) continue;
 
+    // Honour STOP opt-out messages immediately across all shops for this phone
+    if (text === 'STOP' || text === 'UNSUBSCRIBE' || text === 'OPT OUT') {
+      const custRows = await supabaseServiceFetch<Array<{ id: string; shop_id: string }>>(
+        ctx.env,
+        `customers?phone_e164=eq.${encodeURIComponent(fromPhone)}&select=id,shop_id`,
+      );
+      const nowIso = new Date().toISOString();
+      await supabaseServiceFetch(
+        ctx.env,
+        `customers?phone_e164=eq.${encodeURIComponent(fromPhone)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ marketing_opt_in: false, opted_out_at: nowIso }),
+        },
+      );
+      for (const c of custRows.data ?? []) {
+        await supabaseServiceFetch(ctx.env, 'consents', {
+          method: 'POST',
+          body: JSON.stringify({
+            shop_id: c.shop_id,
+            customer_id: c.id,
+            purpose: 'marketing',
+            granted: false,
+            text_snapshot: 'Customer replied STOP on WhatsApp',
+          }),
+        });
+      }
+      continue;
+    }
+
     // Match shop username first, then 8-char public_id, then legacy join_code
     const rawLower = (msg.text?.body ?? '').toLowerCase();
     const handleTokens = rawLower.match(/[a-z0-9][a-z0-9-]{2,29}/g) ?? [];

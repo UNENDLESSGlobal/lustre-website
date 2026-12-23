@@ -1,7 +1,6 @@
 import { getBusinessType } from '../_lib/business_registry.ts';
 import { escapeHtml, pageShell } from '../_lib/html.ts';
 import { getMessages, normalizeLang } from '../_lib/i18n.ts';
-import { normalizePhone } from '../_lib/phone.ts';
 import { getShopHandle, isShopIdentifier } from '../_lib/public_id.ts';
 import {
   renderJoinPage,
@@ -21,7 +20,6 @@ import {
 } from '../_lib/render_public.ts';
 import {
   bumpCounter,
-  checkRateLimit,
   getPublicBaseUrl,
   resolveShopByIdentifier,
   supabaseServiceFetch,
@@ -315,9 +313,10 @@ export async function onRequestPost(ctx: {
     return new Response('Method not allowed', { status: 405 });
   }
 
+  // Security: never reveal a customer's balance, card token, or history just
+  // because someone typed their phone number on the public site.
   const url = new URL(ctx.request.url);
   const lang = normalizeLang(url.searchParams.get('lang'));
-  const ip = ctx.request.headers.get('CF-Connecting-IP') || 'unknown';
   const resolved = await resolveShopByIdentifier<PublicShop>(ctx.env, id);
   const shop = resolved.shop;
   if (!shop) {
@@ -326,39 +325,12 @@ export async function onRequestPost(ctx: {
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
-
   const handle = getShopHandle(shop);
-  const okRate = await checkRateLimit(ctx.env, `rwlookup:${shop.id}:${ip}`, 120, 6);
-  if (!okRate) {
-    return Response.redirect(
-      new URL(`/${encodeURIComponent(handle)}/rewards?notice=${encodeURIComponent('Too many checks. Please wait a minute.')}`, url.origin).toString(),
-      303,
-    );
-  }
-
-  const form = await ctx.request.formData();
-  const phoneE164 = normalizePhone(String(form.get('phone') ?? ''));
-  if (!phoneE164) {
-    return Response.redirect(
-      new URL(`/${encodeURIComponent(handle)}/rewards?notice=${encodeURIComponent('Enter a valid 10-digit mobile number.')}`, url.origin).toString(),
-      303,
-    );
-  }
-
-  const custRes = await supabaseServiceFetch<Array<{ card_token: string }>>(
-    ctx.env,
-    `customers?shop_id=eq.${encodeURIComponent(shop.id)}&phone_e164=eq.${encodeURIComponent(phoneE164)}&select=card_token&limit=1`,
-  );
-  const cardToken = custRes.data?.[0]?.card_token;
-  if (!cardToken) {
-    return Response.redirect(
-      new URL(`/${encodeURIComponent(handle)}/join?lang=${encodeURIComponent(lang)}`, url.origin).toString(),
-      303,
-    );
-  }
-
   return Response.redirect(
-    new URL(`/c/${encodeURIComponent(cardToken)}?lang=${encodeURIComponent(lang)}`, url.origin).toString(),
+    new URL(
+      `/${encodeURIComponent(handle)}/rewards?notice=${encodeURIComponent('For your privacy, points balance and history are only available via your private card link sent by the shop.')}`,
+      url.origin,
+    ).toString(),
     303,
   );
 }
