@@ -68,11 +68,10 @@ export async function resolveShopByIdentifier<T extends { id: string; public_id:
     return { ok: true, shop: byUsername.data[0], redirectToUsername: null };
   }
 
-  // 2. Lookup by active 90-day redirect alias
-  const nowIso = new Date().toISOString();
+  // 2. Lookup by permanent username redirect alias (printed QR codes must never break)
   const aliasRes = await supabaseServiceFetch<Array<{ shop_id: string }>>(
     env,
-    `username_aliases?old_username=eq.${encodeURIComponent(id)}&expires_at=gt.${encodeURIComponent(nowIso)}&select=shop_id&limit=1`,
+    `username_aliases?old_username=eq.${encodeURIComponent(id)}&select=shop_id&limit=1`,
   );
   const aliasShopId = aliasRes.data?.[0]?.shop_id;
   if (aliasShopId) {

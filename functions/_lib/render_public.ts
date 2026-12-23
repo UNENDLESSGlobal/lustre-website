@@ -693,6 +693,9 @@ export function renderPublicItemsPage(opts: {
   baseUrl: string;
   lang: LangCode;
   tableNumber?: string | null;
+  tableLabel?: string | null;
+  tableToken?: string | null;
+  tableNotice?: string | null;
 }): string {
   const m = getMessages(opts.lang);
   const spec = getBusinessType(opts.shop.business_type ?? opts.shop.category);
@@ -703,6 +706,8 @@ export function renderPublicItemsPage(opts: {
   const pageTitle = `${opts.shop.name} — ${spec.itemsLabel[opts.lang]}`;
   const handle = getShopHandle(opts.shop);
   const backUrl = `/${encodeURIComponent(handle)}?lang=${escapeHtml(opts.lang)}`;
+  const activeTableLabel = opts.tableLabel || opts.tableNumber || null;
+  const activeTableToken = opts.tableToken || null;
   const activeGroups = [...opts.groups]
     .filter((g) => g.active !== false)
     .sort((a, b) => (a.sort_order ?? a.sort ?? 0) - (b.sort_order ?? b.sort ?? 0));
@@ -723,6 +728,8 @@ export function renderPublicItemsPage(opts: {
       const priceFrom = attrs.from === true;
       const unit = typeof attrs.unit === 'string' ? attrs.unit : '';
       const timing = typeof attrs.timing === 'string' ? attrs.timing : '';
+      const rawPointsCost = (item as { points_cost?: number | null }).points_cost ?? attrs.points_cost;
+      const pointsCost = typeof rawPointsCost === 'number' && rawPointsCost > 0 ? Math.trunc(rawPointsCost) : 0;
       const soldOut = item.is_available === false || item.available === false;
       const groupId = item.category_id ?? item.group_id ?? '';
 
@@ -737,7 +744,7 @@ export function renderPublicItemsPage(opts: {
       const actionHtml = soldOut
         ? '<span class="pill">Sold out</span>'
         : isOrderMode
-          ? `<div class="stepper" data-item-id="${escapeHtml(item.id)}" data-name="${escapeHtml(item.name)}" data-price="${itemPrice}" data-variant="${escapeHtml(variants[0]?.label ? String(variants[0].label) : '')}">
+          ? `<div class="stepper" data-item-id="${escapeHtml(item.id)}" data-name="${escapeHtml(item.name)}" data-price="${itemPrice}" data-points-cost="${pointsCost}" data-variant="${escapeHtml(variants[0]?.label ? String(variants[0].label) : '')}">
               <button type="button" class="dec" aria-label="Remove one">−</button>
               <span class="qty">0</span>
               <button type="button" class="inc" aria-label="Add one">+</button>
@@ -755,6 +762,7 @@ export function renderPublicItemsPage(opts: {
             ${veg ? `<span class="diet-dot ${veg === 'nonveg' ? 'nonveg' : veg === 'egg' ? 'egg' : ''}"></span>` : ''}
             <strong>${escapeHtml(item.name)}</strong>
             ${tags.includes('bestseller') ? '<span class="pill" style="padding:3px 9px;font-size:11px">Bestseller</span>' : ''}
+            ${pointsCost > 0 ? `<span class="pill" style="padding:3px 9px;font-size:11px;background:#fef3c7;color:#92400e">Free with ${pointsCost} pts</span>` : ''}
           </div>
           ${item.description ? `<p class="muted" style="margin:4px 0">${escapeHtml(item.description)}</p>` : ''}
           ${metaParts.length ? `<p class="caption" style="margin:2px 0">${escapeHtml(metaParts.join(' · '))}</p>` : ''}
@@ -805,24 +813,70 @@ export function renderPublicItemsPage(opts: {
     ? '<p class="caption">Prices include applicable taxes.</p>'
     : '';
 
+  const tableBannerHtml = activeTableLabel
+    ? `<div class="card" style="margin:0 0 12px;padding:12px 14px;background:rgba(11,107,93,0.10);border:1px solid rgba(11,107,93,0.28)">
+        <strong style="color:${escapeHtml(accent)}">You are ordering from ${escapeHtml(activeTableLabel)}</strong>
+      </div>`
+    : opts.tableNotice
+      ? `<div class="card" style="margin:0 0 12px;padding:12px 14px;background:rgba(217,119,6,0.10);border:1px solid rgba(217,119,6,0.3)">
+          <p style="margin:0;font-size:14px">${escapeHtml(opts.tableNotice)}</p>
+        </div>`
+      : '';
+
   const orderSheetHtml = isOrderMode
     ? `<div id="cart-bar" class="floating-cart" style="display:none">
-        <button id="view-cart-btn" type="button" class="btn">${escapeHtml(spec.ctaLabel[opts.lang])} · <span id="cart-count">0</span> items · &#8377;<span id="cart-total">0</span></button>
+        <button id="view-cart-btn" type="button" class="btn">View basket · <span id="cart-count">0</span> items · &#8377;<span id="cart-total">0</span></button>
       </div>
       <div id="sheet-bd" class="sheet-backdrop">
-        <div class="sheet">
+        <div class="sheet" style="max-height:92vh;overflow-y:auto">
           <div class="row">
-            <h2 style="margin:0">${escapeHtml(spec.ctaLabel[opts.lang])}</h2>
+            <h2 style="margin:0">Your order</h2>
             <button id="close-sheet" type="button" class="cat-pill">✕</button>
           </div>
-          <div id="cart-lines" style="margin:12px 0"></div>
-          ${opts.tableNumber ? `<p class="pill pill-primary" style="margin-bottom:8px">Table ${escapeHtml(opts.tableNumber)}</p>` : ''}
-          <label for="c-name">Your name (optional)</label>
-          <input id="c-name" type="text" maxlength="60" placeholder="Your name">
-          <label for="c-note" style="margin-top:8px">Note (optional)</label>
-          <textarea id="c-note" rows="2" maxlength="200" placeholder="Less spicy, extra chutney..."></textarea>
-          <div style="margin-top:14px">
-            <a id="send-wa-order" class="btn btn-wa" href="#" rel="noopener noreferrer">${escapeHtml(spec.ctaLabel[opts.lang])}</a>
+          <div id="order-form-view">
+            <div id="cart-lines" style="margin:12px 0"></div>
+            ${activeTableLabel ? `<p class="pill pill-primary" style="margin-bottom:10px">You are ordering from ${escapeHtml(activeTableLabel)}</p>` : ''}
+            <label for="c-name">Your name *</label>
+            <input id="c-name" type="text" maxlength="60" placeholder="Enter your name" required autocomplete="name">
+            <label for="c-phone" style="margin-top:10px;display:block">10-digit mobile number *</label>
+            <input id="c-phone" type="tel" inputmode="numeric" maxlength="14" placeholder="9876543210" required autocomplete="tel">
+            <p class="caption" style="margin:4px 0 0">Used only to send your order, track loyalty points, and contact you about this order. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+            <label for="c-note" style="margin-top:10px;display:block">Note (optional)</label>
+            <textarea id="c-note" rows="2" maxlength="200" placeholder="Less spicy, extra chutney..."></textarea>
+            <div style="margin-top:10px;padding:10px 12px;border:1px solid rgba(0,0,0,0.08);border-radius:12px">
+              <div style="display:flex;gap:8px;align-items:center">
+                <span style="font-size:13px;font-weight:600">Birthday (optional)</span>
+                <select id="c-bday-day" aria-label="Birthday day" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(0,0,0,0.16);width:auto">
+                  <option value="">Day</option>
+                  ${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}
+                </select>
+                <select id="c-bday-month" aria-label="Birthday month" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(0,0,0,0.16);width:auto">
+                  <option value="">Month</option>
+                  ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((mn, i) => `<option value="${i + 1}">${mn}</option>`).join('')}
+                </select>
+              </div>
+              <label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-weight:400;font-size:12.5px">
+                <input id="c-bday-consent" type="checkbox" style="width:auto;margin-top:2px">
+                <span>We give a treat on birthdays. May we note your birthday?</span>
+              </label>
+            </div>
+            <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-weight:400;font-size:13.5px">
+              <input id="c-optin" type="checkbox" style="width:auto;margin-top:2px">
+              <span>Send me offers from ${escapeHtml(opts.shop.name)}</span>
+            </label>
+            <div style="position:absolute;left:-9999px;top:-9999px" aria-hidden="true">
+              <input id="c-hp" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <p id="order-error" class="caption" style="color:#b91c1c;margin:8px 0 0;display:none"></p>
+            <div style="margin-top:14px">
+              <button id="place-order-btn" type="button" class="btn btn-wa" style="width:100%">Place order</button>
+            </div>
+          </div>
+          <div id="order-success-view" style="display:none;padding:12px 0;text-align:center">
+            <h3 style="margin:0 0 6px">Order sent to the shop</h3>
+            <p id="order-success-meta" class="muted" style="margin:0 0 14px"></p>
+            <a id="retry-wa-btn" class="btn btn-wa" href="#" rel="noopener noreferrer" style="display:inline-flex;justify-content:center;width:100%">Open WhatsApp</a>
+            <button id="new-order-btn" type="button" class="cat-pill" style="margin-top:12px">Back to menu</button>
           </div>
         </div>
       </div>`
@@ -854,8 +908,15 @@ export function renderPublicItemsPage(opts: {
       </div>`;
 
   const scriptHtml = `<script>(function(){
-var wa="${escapeHtml(waNum)}",shop=${JSON.stringify(opts.shop.name).replace(/</g, '\\u003c')},shopId=${JSON.stringify(opts.shop.id).replace(/</g, '\\u003c')},table=${JSON.stringify(opts.tableNumber ?? '').replace(/</g, '\\u003c')};
-var vegOnly=false,grp="",q="",cart={};
+var wa="${escapeHtml(waNum)}",shop=${JSON.stringify(opts.shop.name).replace(/</g, '\\u003c')},shopId=${JSON.stringify(opts.shop.id).replace(/</g, '\\u003c')},tableToken=${JSON.stringify(activeTableToken ?? '').replace(/</g, '\\u003c')};
+var vegOnly=false,grp="",q="",cart={},idemKey="",submitting=false;
+try{
+  var sn=localStorage.getItem("lustre_cust_name"),sp=localStorage.getItem("lustre_cust_phone");
+  var nEl=document.getElementById("c-name"),pEl=document.getElementById("c-phone");
+  if(nEl&&sn)nEl.value=sn;
+  if(pEl&&sp)pEl.value=sp;
+}catch(_){}
+function newIdem(){return "ord-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);}
 function filter(){
   document.querySelectorAll(".item-card").forEach(function(el){
     var ok=true;
@@ -897,7 +958,7 @@ if(cs)cs.addEventListener("click",function(){bd.classList.remove("open");});
 if(bd)bd.addEventListener("click",function(e){if(e.target===bd)bd.classList.remove("open");});
 function syncCart(){
   var cnt=0,tot=0;
-  Object.keys(cart).forEach(function(k){var it=cart[k];if(it.qty>0){cnt+=it.qty;tot+=it.qty*it.price;}else{delete cart[k];}});
+  Object.keys(cart).forEach(function(k){var it=cart[k];if(it.qty>0){cnt+=it.qty;if(!it.usePoints)tot+=it.qty*it.price;}else{delete cart[k];}});
   var bar=document.getElementById("cart-bar");
   if(bar){bar.style.display=cnt>0?"block":"none";document.getElementById("cart-count").textContent=String(cnt);document.getElementById("cart-total").textContent=String(Math.round(tot));}
 }
@@ -905,33 +966,93 @@ document.querySelectorAll(".stepper").forEach(function(st){
   var qEl=st.querySelector(".qty");
   function upd(d){
     var key=st.dataset.itemId+"|"+(st.dataset.variant||"");
-    var cur=cart[key]||{name:st.dataset.name,variant:st.dataset.variant||"",price:Number(st.dataset.price||0),qty:0};
-    cur.qty=Math.max(0,cur.qty+d);cart[key]=cur;qEl.textContent=String(cur.qty);syncCart();
+    var cur=cart[key]||{itemId:st.dataset.itemId,name:st.dataset.name,variant:st.dataset.variant||"",price:Number(st.dataset.price||0),pointsCost:Number(st.dataset.pointsCost||0),usePoints:false,qty:0};
+    cur.qty=Math.max(0,cur.qty+d);cart[key]=cur;idemKey=newIdem();qEl.textContent=String(cur.qty);syncCart();
   }
   st.querySelector(".inc").addEventListener("click",function(){upd(1);});
   st.querySelector(".dec").addEventListener("click",function(){upd(-1);});
 });
-var vBtn=document.getElementById("view-cart-btn");
-function buildOrderUrl(){
-  var lines=["Order for "+shop];
-  if(table)lines.push("Table: "+table);
-  var nm=(document.getElementById("c-name")||{}).value||"";if(nm.trim())lines.push("Name: "+nm.trim());
-  lines.push("");var tot=0;
-  Object.keys(cart).forEach(function(k){var it=cart[k];if(it.qty>0){var sub=Math.round(it.qty*it.price);tot+=sub;lines.push(it.qty+" \\u00D7 "+it.name+(it.variant?" ("+it.variant+")":"")+" \\u2014 \\u20B9"+sub);}});
-  lines.push("","Total: \\u20B9"+Math.round(tot));
-  var nt=(document.getElementById("c-note")||{}).value||"";if(nt.trim())lines.push("Note: "+nt.trim());
-  var msg=lines.join("\\n");if(msg.length>1500)msg=msg.slice(0,1485)+"\\n...(trimmed)";
-  return "https://wa.me/"+wa+"?text="+encodeURIComponent(msg);
+function renderCartLines(){
+  var box=document.getElementById("cart-lines");if(!box)return;box.textContent="";
+  Object.keys(cart).forEach(function(k){
+    var it=cart[k];if(!it||it.qty<=0)return;
+    var wrap=document.createElement("div");wrap.style.cssText="padding:6px 0;border-bottom:1px solid rgba(0,0,0,0.06)";
+    var r=document.createElement("div");r.className="row";
+    var s1=document.createElement("span");s1.textContent=it.qty+" \\u00D7 "+it.name+(it.variant?" ("+it.variant+")":"");
+    var s2=document.createElement("strong");s2.textContent=it.usePoints?(it.pointsCost*it.qty+" pts req"):"\\u20B9"+Math.round(it.qty*it.price);
+    r.appendChild(s1);r.appendChild(s2);wrap.appendChild(r);
+    if(it.pointsCost>0){
+      var lb=document.createElement("label");lb.style.cssText="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-top:4px;font-weight:400;color:#92400e";
+      var cb=document.createElement("input");cb.type="checkbox";cb.style.width="auto";cb.checked=Boolean(it.usePoints);
+      cb.addEventListener("change",function(){it.usePoints=cb.checked;idemKey=newIdem();syncCart();renderCartLines();});
+      var tx=document.createElement("span");tx.textContent="Use points ("+(it.pointsCost*it.qty)+" pts)";
+      lb.appendChild(cb);lb.appendChild(tx);wrap.appendChild(lb);
+    }
+    box.appendChild(wrap);
+  });
 }
+var vBtn=document.getElementById("view-cart-btn");
 if(vBtn){
   vBtn.addEventListener("click",function(){
-    var box=document.getElementById("cart-lines");box.textContent="";
-    Object.keys(cart).forEach(function(k){var it=cart[k];var r=document.createElement("div");r.className="row";r.style.padding="4px 0";var s1=document.createElement("span");s1.textContent=it.qty+" \\u00D7 "+it.name+(it.variant?" ("+it.variant+")":"");var s2=document.createElement("strong");s2.textContent="\\u20B9"+Math.round(it.qty*it.price);r.appendChild(s1);r.appendChild(s2);box.appendChild(r);});
-    document.getElementById("send-wa-order").href=buildOrderUrl();bd.classList.add("open");
+    var fv=document.getElementById("order-form-view"),sv=document.getElementById("order-success-view"),er=document.getElementById("order-error");
+    if(fv)fv.style.display="block";if(sv)sv.style.display="none";if(er){er.style.display="none";er.textContent="";}
+    if(!idemKey)idemKey=newIdem();
+    renderCartLines();bd.classList.add("open");
   });
-  ["c-name","c-note"].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener("input",function(){document.getElementById("send-wa-order").href=buildOrderUrl();});});
-  document.getElementById("send-wa-order").addEventListener("click",function(){document.getElementById("send-wa-order").href=buildOrderUrl();bump("order_sent");});
 }
+var poBtn=document.getElementById("place-order-btn");
+if(poBtn){
+  poBtn.addEventListener("click",function(){
+    if(submitting)return;
+    var errEl=document.getElementById("order-error");
+    function showErr(m){if(errEl){errEl.textContent=m;errEl.style.display="block";}}
+    var nm=((document.getElementById("c-name")||{}).value||"").trim();
+    var ph=((document.getElementById("c-phone")||{}).value||"").replace(/\\D/g,"");
+    if(ph.length===12&&ph.indexOf("91")===0)ph=ph.slice(2);
+    if(ph.length===11&&ph.indexOf("0")===0)ph=ph.slice(1);
+    var nt=((document.getElementById("c-note")||{}).value||"").trim();
+    var optIn=Boolean((document.getElementById("c-optin")||{}).checked);
+    var hp=((document.getElementById("c-hp")||{}).value||"").trim();
+    var bDay=Number((document.getElementById("c-bday-day")||{}).value||0);
+    var bMon=Number((document.getElementById("c-bday-month")||{}).value||0);
+    var bConsent=Boolean((document.getElementById("c-bday-consent")||{}).checked);
+    if(!nm){showErr("Please enter your name.");return;}
+    if(!/^[6-9]\\d{9}$/.test(ph)){showErr("Please enter a valid 10-digit mobile number.");return;}
+    var items=[];
+    Object.keys(cart).forEach(function(k){var it=cart[k];if(it&&it.qty>0)items.push({menu_item_id:it.itemId,variant:it.variant||"",qty:it.qty,use_points:Boolean(it.usePoints)});});
+    if(items.length===0){showErr("Your basket is empty.");return;}
+    try{localStorage.setItem("lustre_cust_name",nm);localStorage.setItem("lustre_cust_phone",ph);}catch(_){}
+    if(!idemKey)idemKey=newIdem();
+    submitting=true;poBtn.disabled=true;poBtn.textContent="Saving order...";
+    if(errEl)errEl.style.display="none";
+    fetch("/api/order",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        shop_id:shopId,table_token:tableToken||null,
+        customer_name:nm,phone:ph,note:nt,
+        marketing_opt_in:optIn,company_hp:hp,
+        birthday_day:bConsent&&bDay>0?bDay:null,
+        birthday_month:bConsent&&bMon>0?bMon:null,
+        birthday_consent:bConsent&&bDay>0&&bMon>0,
+        idempotency_key:idemKey,items:items
+      })
+    }).then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+    .then(function(res){
+      if(!res.ok||!res.d||!res.d.ok){showErr((res.d&&res.d.error)||"Could not place order. Please try again.");return;}
+      var d=res.d;
+      var fv=document.getElementById("order-form-view"),sv=document.getElementById("order-success-view"),mt=document.getElementById("order-success-meta"),rw=document.getElementById("retry-wa-btn");
+      if(fv)fv.style.display="none";if(sv)sv.style.display="block";
+      if(mt)mt.textContent="Order "+d.order_number+(d.table_label?" \\u00B7 "+d.table_label:"")+" \\u00B7 \\u20B9"+d.total_inr+(d.estimated_points>0?" \\u00B7 "+d.estimated_points+" pts pending":"");
+      if(rw&&d.whatsapp_url){rw.href=d.whatsapp_url;rw.style.display="inline-flex";}else if(rw){rw.style.display="none";}
+      cart={};document.querySelectorAll(".stepper .qty").forEach(function(q){q.textContent="0";});syncCart();idemKey="";
+      if(d.whatsapp_url){try{var w=window.open(d.whatsapp_url,"_blank","noopener");if(!w){/* blocked popup: user taps Retry WhatsApp button */}}catch(_){}}
+    }).catch(function(){showErr("Network error. Please tap Place order again — duplicate orders are prevented.");})
+    .finally(function(){submitting=false;poBtn.disabled=false;poBtn.textContent="Place order";});
+  });
+}
+var noBtn=document.getElementById("new-order-btn");
+if(noBtn)noBtn.addEventListener("click",function(){bd.classList.remove("open");});
 var reqItem="",reqDay="Today",reqTime="Morning";
 function buildReqUrl(){
   var nm=(document.getElementById("r-name")||{}).value||"";
@@ -963,8 +1084,9 @@ var sReq=document.getElementById("send-wa-req");if(sReq)sReq.addEventListener("c
     body: `
       <div class="row" style="margin-bottom:8px">
         <a class="pill" href="${escapeHtml(backUrl)}">← ${escapeHtml(opts.shop.name)}</a>
-        ${opts.tableNumber ? `<span class="pill pill-primary">Table ${escapeHtml(opts.tableNumber)}</span>` : langLinks(`/${encodeURIComponent(handle)}/${encodeURIComponent(spec.itemsPage ?? 'catalog')}`, opts.lang, opts.tableNumber ? `t=${encodeURIComponent(opts.tableNumber)}` : '')}
+        ${activeTableLabel ? `<span class="pill pill-primary">${escapeHtml(activeTableLabel)}</span>` : langLinks(`/${encodeURIComponent(handle)}/${encodeURIComponent(spec.itemsPage ?? 'catalog')}`, opts.lang, opts.tableNumber ? `t=${encodeURIComponent(opts.tableNumber)}` : '')}
       </div>
+      ${tableBannerHtml}
       <div class="sticky-bar">
         <input id="item-search" type="search" placeholder="Search ${escapeHtml(spec.itemsLabel[opts.lang].toLowerCase())}...">
         <div class="cat-pills">

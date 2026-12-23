@@ -5,6 +5,8 @@ export interface OrderCartLine {
   variant?: string;
   qty: number;
   price: number;
+  isRedemption?: boolean;
+  pointsCost?: number;
 }
 
 /**
@@ -13,25 +15,37 @@ export interface OrderCartLine {
 export function buildWhatsAppOrderMessage(opts: {
   shopName: string;
   lines: OrderCartLine[];
+  orderNumber?: string | null;
   table?: string | null;
   customerName?: string | null;
+  phone?: string | null;
   note?: string | null;
+  totalOverride?: number | null;
 }): string {
-  const parts: string[] = [`Order for ${opts.shopName}`];
+  const heading = opts.orderNumber
+    ? `Order ${opts.orderNumber} for ${opts.shopName}`
+    : `Order for ${opts.shopName}`;
+  const parts: string[] = [heading];
   if (opts.table) parts.push(`Table: ${opts.table}`);
   if (opts.customerName) parts.push(`Name: ${opts.customerName}`);
+  if (opts.phone) parts.push(`Phone: ${opts.phone}`);
   parts.push('');
 
   let total = 0;
   for (const line of opts.lines) {
     if (line.qty <= 0) continue;
+    const v = line.variant ? ` (${line.variant})` : '';
+    if (line.isRedemption) {
+      parts.push(`${line.qty} × ${line.name}${v} — USE POINTS (${line.pointsCost ?? 0} pts request)`);
+      continue;
+    }
     const sub = Math.round(line.qty * line.price);
     total += sub;
-    const v = line.variant ? ` (${line.variant})` : '';
     parts.push(`${line.qty} × ${line.name}${v} — ₹${sub}`);
   }
+  const finalTotal = typeof opts.totalOverride === 'number' ? Math.round(opts.totalOverride) : total;
   parts.push('');
-  parts.push(`Total: ₹${total}`);
+  parts.push(`Total: ₹${finalTotal}`);
   if (opts.note?.trim()) {
     parts.push(`Note: ${opts.note.trim()}`);
   }
