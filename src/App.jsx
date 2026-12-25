@@ -1,15 +1,18 @@
-import { Suspense } from 'react'
+import { Suspense, lazy } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
-import Download from './pages/Download'
-import Products from './pages/Products'
-import ProductDetail from './pages/ProductDetail'
-import Support from './pages/Support'
-import ShopPage from './pages/ShopPage'
-import LegalPage from './pages/LegalPage'
-import NotFound from './pages/NotFound'
 import ErrorBoundary from './components/ErrorBoundary'
 import LoadingState from './components/LoadingState'
+
+// Route-level code splitting: keep Home eager for instant first paint,
+// lazy-load secondary routes so initial JS stays lean and fast.
+const Download = lazy(() => import('./pages/Download'))
+const Products = lazy(() => import('./pages/Products'))
+const ProductDetail = lazy(() => import('./pages/ProductDetail'))
+const Support = lazy(() => import('./pages/Support'))
+const ShopPage = lazy(() => import('./pages/ShopPage'))
+const LegalPage = lazy(() => import('./pages/LegalPage'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 export default function App() {
   return (

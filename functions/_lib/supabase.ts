@@ -20,7 +20,7 @@ export function getPublicBaseUrl(env: Env, fallbackOrigin?: string): string {
 export async function supabaseServiceFetch<T>(
   env: Env,
   path: string,
-  init: RequestInit = {},
+  init: RequestInit & { timeoutMs?: number } = {},
 ): Promise<{ ok: boolean; status: number; data: T | null }> {
   const url = env.SUPABASE_URL?.replace(/\/$/, '');
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -28,24 +28,66 @@ export async function supabaseServiceFetch<T>(
     throw new Error('Supabase server credentials are not configured');
   }
 
-  const headers = new Headers(init.headers);
+  const { timeoutMs = 10000, ...fetchInit } = init;
+  const headers = new Headers(fetchInit.headers);
   headers.set('apikey', key);
   headers.set('Authorization', `Bearer ${key}`);
-  if (!headers.has('Content-Type') && init.body) {
+  if (!headers.has('Content-Type') && fetchInit.body) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(`${url}/rest/v1/${path}`, { ...init, headers });
-  const text = await res.text();
-  let parsed: T | null = null;
-  if (text) {
-    try {
-      parsed = JSON.parse(text) as T;
-    } catch {
-      parsed = null;
+  const method = (fetchInit.method ?? 'GET').toUpperCase();
+  const route = path.split('?')[0];
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(`${url}/rest/v1/${path}`, {
+      ...fetchInit,
+      headers,
+      signal: fetchInit.signal ?? controller.signal,
+    });
+    const durationMs = Date.now() - startedAt;
+    if (!res.ok || durationMs > 400) {
+      console.warn(
+        JSON.stringify({
+          level: res.ok ? 'warn' : 'error',
+          tag: 'supabase_fetch',
+          method,
+          route,
+          status: res.status,
+          duration_ms: durationMs,
+        }),
+      );
     }
+
+    const text = await res.text();
+    let parsed: T | null = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text) as T;
+      } catch {
+        parsed = null;
+      }
+    }
+    return { ok: res.ok, status: res.status, data: parsed };
+  } catch (err) {
+    const durationMs = Date.now() - startedAt;
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        tag: 'supabase_fetch_failed',
+        method,
+        route,
+        duration_ms: durationMs,
+        error: err instanceof Error ? err.name : 'UnknownError',
+      }),
+    );
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return { ok: res.ok, status: res.status, data: parsed };
 }
 
 export async function resolveShopByIdentifier<T extends { id: string; public_id: string; username?: string | null }>(

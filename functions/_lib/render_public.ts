@@ -787,7 +787,7 @@ export function renderPublicItemsPage(opts: {
             : `<button type="button" class="btn btn-sm req-btn" data-name="${escapeHtml(item.name)}">${escapeHtml(spec.ctaMode === 'whatsapp_booking' ? 'Request slot' : 'Enquire')}</button>`;
 
       return `<div class="item-card${soldOut ? ' sold-out' : ''}" data-group="${escapeHtml(groupId)}" data-name="${escapeHtml(item.name.toLowerCase())}" data-veg="${isVegOnly}">
-        ${img ? `<img class="item-img" src="${escapeHtml(img)}" alt="${escapeHtml(item.name)}" loading="lazy">` : ''}
+        ${img ? `<img class="item-img" src="${escapeHtml(img)}" alt="${escapeHtml(item.name)}" width="72" height="72" loading="lazy" decoding="async">` : ''}
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             ${veg ? `<span class="diet-dot ${veg === 'nonveg' ? 'nonveg' : veg === 'egg' ? 'egg' : ''}"></span>` : ''}

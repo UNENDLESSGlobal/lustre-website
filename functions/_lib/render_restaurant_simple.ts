@@ -117,7 +117,7 @@ export function renderRestaurantSimpleWebsite(opts: {
     const grpName = activeGroups.find((g) => g.id === gid)?.name ?? '';
 
     return `<article class="dish-card" data-group="${escapeHtml(gid)}" data-veg="${veg === 'veg' ? '1' : '0'}" data-name="${escapeHtml(it.name.toLowerCase())}">
-      ${img ? `<div class="dish-img-wrap"><img src="${escapeHtml(img)}" alt="${escapeHtml(it.name)}" loading="lazy"></div>` : ''}
+      ${img ? `<div class="dish-img-wrap"><img src="${escapeHtml(img)}" alt="${escapeHtml(it.name)}" width="84" height="84" loading="lazy" decoding="async"></div>` : ''}
       <div class="dish-body">
         <div class="dish-top">
           ${grpName ? `<span class="dish-cat">${escapeHtml(grpName)}</span>` : '<span></span>'}
@@ -324,7 +324,7 @@ ${hasTopBar ? `<div class="topbar"><div class="wrap">
 
   ${galleryList.length > 0 ? `<section id="photos"><div class="wrap">
     <div class="sec-head"><h2>Photos</h2><div class="sec-rule"></div></div>
-    <div class="photo-grid">${galleryList.map((u) => `<img src="${escapeHtml(u)}" alt="${safeShopName}" loading="lazy">`).join('')}</div>
+    <div class="photo-grid">${galleryList.map((u) => `<img src="${escapeHtml(u)}" alt="${safeShopName}" loading="lazy" decoding="async">`).join('')}</div>
   </div></section>` : ''}
 
   ${hasContact ? `<section id="contact" class="cream"><div class="wrap">
