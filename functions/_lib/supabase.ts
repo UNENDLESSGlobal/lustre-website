@@ -13,7 +13,7 @@ export interface Env {
 }
 
 export function getPublicBaseUrl(env: Env, fallbackOrigin?: string): string {
-  const raw = env.PUBLIC_BASE_URL || env.APP_BASE_URL || fallbackOrigin || 'https://uselustre.pages.dev';
+  const raw = env.PUBLIC_BASE_URL || env.APP_BASE_URL || fallbackOrigin || 'https://connectlustre.pages.dev';
   return raw.replace(/\/$/, '');
 }
 

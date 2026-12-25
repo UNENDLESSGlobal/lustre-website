@@ -87,7 +87,7 @@ export function WebsiteBuilderMockup() {
         {/* Menu Category Rows */}
         <div style={{ display: 'grid', gap: 8 }}>
           {[
-            { name: 'uselustre.pages.dev/cafenova', tag: '@username live' },
+            { name: 'connectlustre.pages.dev/cafenova', tag: '@username live' },
             { name: 'Artisan Coffee · 14 items', tag: 'Menu sync' },
             { name: 'WhatsApp Table Order', tag: 'Active' },
           ].map((row) => (

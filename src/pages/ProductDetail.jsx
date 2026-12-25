@@ -25,7 +25,7 @@ export default function ProductDetail() {
             </h1>
             <p className="l-lead" style={{ marginBottom: 26 }}>
               6 mm precision-cut sunboard QR stand with rounded corners, linked directly to your{' '}
-              <code>uselustre.pages.dev/@username</code> storefront or loyalty join page.
+              <code>connectlustre.pages.dev/@username</code> storefront or loyalty join page.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
               <a

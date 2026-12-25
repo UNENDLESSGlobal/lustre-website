@@ -630,7 +630,7 @@ export function renderLegalPage(opts: {
           <h1>Terms and Conditions</h1>
           <p class="caption">Last updated: December 2026 &middot; Contact: <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a></p>
           <h2>1. Scope of the Lustre Platform</h2>
-          <p>Lustre provides the Lustre Android app and public shop websites (<code>uselustre.pages.dev</code>) for digital menus, QR stands, customer enquiries, reviews, and loyalty rewards.</p>
+          <p>Lustre provides the Lustre Android app and public shop websites (<code>connectlustre.pages.dev</code>) for digital menus, QR stands, customer enquiries, reviews, and loyalty rewards.</p>
           <h2>2. Shop Owner Responsibilities &amp; Compliance</h2>
           <p>Each shop owner is responsible for the accuracy of their shop details, pricing (INR), compliance disclosures (such as pharmacy licence/pharmacist details), and obtaining parental consent before publishing photos of minors.</p>
           <h2>3. Usernames &amp; 90-Day Redirect Aliases</h2>

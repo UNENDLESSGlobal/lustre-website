@@ -21,7 +21,7 @@ export const LUSTRE_CONTACT_WHATSAPP_URL = 'https://wa.me/919831541520';
 export const LUSTRE_CONTACT_EMAIL = 'connectlustre@gmail.com';
 export const LUSTRE_CONTACT_INSTAGRAM = '@connectlustre';
 export const LUSTRE_CONTACT_INSTAGRAM_URL = 'https://instagram.com/connectlustre';
-export const LUSTRE_DOWNLOAD_PAGE_URL = 'https://uselustre.pages.dev/download';
+export const LUSTRE_DOWNLOAD_PAGE_URL = 'https://connectlustre.pages.dev/download';
 
 export const hasApkDownloadUrl = () =>
   typeof APK_DOWNLOAD_URL === 'string' && APK_DOWNLOAD_URL.trim().startsWith('http');
