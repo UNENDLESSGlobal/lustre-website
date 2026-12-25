@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import LandingNavbar, { DownloadActionButton } from '../components/LandingNavbar'
 import LandingFooter from '../components/LandingFooter'
 import {
@@ -76,9 +77,12 @@ export default function Home() {
             loyalty points, and a simple shop website.
           </p>
           <div className="l-hero-ctas">
+            <Link to="/app" className="l-btn l-btn-primary">
+              Open web app
+            </Link>
             <DownloadActionButton
-              className="l-btn l-btn-primary"
-              label="Download app"
+              className="l-btn l-btn-outline"
+              label="Download Android app"
               comingSoonLabel="Download coming soon"
             />
             <a href="#how-it-works" className="l-btn l-btn-outline">

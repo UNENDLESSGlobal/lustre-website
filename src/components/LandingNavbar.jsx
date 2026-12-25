@@ -95,9 +95,12 @@ export default function LandingNavbar() {
             </a>
           </nav>
 
-          <div className="l-nav-actions">
+          <div className="l-nav-actions" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <Link to="/app" className="l-btn l-btn-outline">
+              Open web app
+            </Link>
             <DownloadActionButton
-              className="l-btn l-btn-outline"
+              className="l-btn l-btn-primary"
               label="Download app"
               comingSoonLabel="Download coming soon"
             />
@@ -127,7 +130,10 @@ export default function LandingNavbar() {
         <a href={sectionHref('contact')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
           Contact
         </a>
-        <div style={{ display: 'flex', gap: 10, paddingTop: 8 }}>
+        <div style={{ display: 'grid', gap: 10, paddingTop: 8 }}>
+          <Link to="/app" className="l-btn l-btn-outline" style={{ width: '100%' }} onClick={() => setDrawerOpen(false)}>
+            Open web app
+          </Link>
           <DownloadActionButton
             className="l-btn l-btn-primary"
             style={{ width: '100%' }}

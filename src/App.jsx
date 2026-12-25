@@ -13,6 +13,7 @@ const Support = lazy(() => import('./pages/Support'))
 const ShopPage = lazy(() => import('./pages/ShopPage'))
 const LegalPage = lazy(() => import('./pages/LegalPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const WebApp = lazy(() => import('./webapp/WebApp'))
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/support" element={<Support />} />
           <Route path="/privacy" element={<LegalPage doc="privacy" />} />
           <Route path="/terms" element={<LegalPage doc="terms" />} />
+          <Route path="/app/*" element={<WebApp />} />
           <Route path="/:shopId" element={<ShopPage />} />
           <Route path="/:shopId/:page" element={<ShopPage />} />
           <Route path="*" element={<NotFound title="Page not found" message="The page you are looking for does not exist." />} />
