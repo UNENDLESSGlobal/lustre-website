@@ -173,13 +173,57 @@ export type CounterKey = 'page_view' | 'items_view' | 'order_sent' | 'request_se
 export function isShopSubscriptionActive(shop: {
   plan?: string | null;
   trial_ends_at?: string | null;
+  plan_expires_at?: string | null;
 } | null | undefined): boolean {
   if (!shop) return false;
-  const plan = (shop.plan ?? 'free').toLowerCase();
-  if (plan === 'pro') return true;
-  if (!shop.trial_ends_at) return false;
+  const plan = (shop.plan ?? 'free').trim().toLowerCase();
+  if (plan === 'pro') {
+    if (!shop.plan_expires_at) return true;
+    const expMs = Date.parse(shop.plan_expires_at);
+    return Number.isFinite(expMs) && Date.now() < expMs;
+  }
+  if (plan === 'monthly' || plan === 'yearly') {
+    if (!shop.plan_expires_at) return false;
+    const expMs = Date.parse(shop.plan_expires_at);
+    return Number.isFinite(expMs) && Date.now() < expMs;
+  }
+  if (!shop.trial_ends_at) return true;
   const endsMs = Date.parse(shop.trial_ends_at);
   return Number.isFinite(endsMs) && Date.now() < endsMs;
+}
+
+export function renderPlanExpiredHtml(shopName?: string): string {
+  const safeName = (shopName || 'This shop').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[ch] || ch));
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Temporarily unavailable — ${safeName}</title>
+  <style>
+    body{margin:0;font-family:Inter,system-ui,sans-serif;background:#fbf8f2;color:#14201e;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{max-width:440px;width:100%;background:#fff;border:1px solid #e3ddd0;border-radius:26px;padding:32px;text-align:center;box-shadow:0 10px 30px rgba(20,32,30,.07)}
+    .pill{display:inline-block;background:#fcebe9;color:#b42318;font-size:12px;font-weight:700;padding:6px 14px;border-radius:999px;margin-bottom:14px}
+    h1{margin:0 0 8px;font-size:22px;font-weight:700}
+    p{margin:0 0 20px;font-size:14.5px;color:#475753;line-height:1.5}
+    .btn{display:inline-block;background:#0b6b5d;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:11px 22px;border-radius:999px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="pill">Plan expired</span>
+    <h1>${safeName} is currently paused</h1>
+    <p>This shop&apos;s Lustre subscription has ended, so its website, digital menu, QR ordering, and rewards portal are temporarily paused.</p>
+    <a class="btn" href="https://connectlustre.pages.dev/app/plans">Shop owner? Renew plan</a>
+  </div>
+</body>
+</html>`;
 }
 
 export async function bumpCounter(

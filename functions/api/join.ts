@@ -1,12 +1,22 @@
 import { buildSetCustomerCookieHeader } from '../_lib/customer_session.ts';
 import { normalizeLang } from '../_lib/i18n.ts';
 import { normalizePhone } from '../_lib/phone.ts';
-import { checkRateLimit, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import {
+  checkRateLimit,
+  isShopSubscriptionActive,
+  renderPlanExpiredHtml,
+  supabaseServiceFetch,
+  type Env,
+} from '../_lib/supabase.ts';
 
 interface ShopRow {
   id: string;
   public_id: string;
   join_code: string;
+  name?: string;
+  plan?: string | null;
+  trial_ends_at?: string | null;
+  plan_expires_at?: string | null;
   business_type?: string;
   rules?: {
     welcomeBonus?: number;
@@ -127,6 +137,15 @@ export async function onRequestPost(ctx: {
   const shop = shopRes.data?.[0];
   if (!shop) {
     return new Response('Shop not found', { status: 404 });
+  }
+  if (!isShopSubscriptionActive(shop)) {
+    return new Response(renderPlanExpiredHtml(shop.name), {
+      status: 403,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+      },
+    });
   }
 
   // Never store birthday for tuition (minors safety rule)

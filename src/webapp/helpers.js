@@ -47,18 +47,45 @@ export function isBirthdayTodayIst(day, month) {
   return now.getDate() === Number(day) && now.getMonth() + 1 === Number(month)
 }
 
+export function getPlanLabel(shop) {
+  const plan = String(shop?.plan || 'free').trim().toLowerCase()
+  if (plan === 'monthly') return 'Monthly Plan'
+  if (plan === 'yearly') return 'Yearly Plan'
+  if (plan === 'pro') return 'Pro Plan'
+  return 'Free Plan'
+}
+
 export function isTrialExpired(shop) {
   if (!shop) return false
-  const plan = String(shop.plan || 'trial').trim().toLowerCase()
-  if (plan === 'pro') return false
+  const plan = String(shop.plan || 'free').trim().toLowerCase()
+  if (plan === 'pro') {
+    if (!shop.plan_expires_at) return false
+    return new Date(shop.plan_expires_at).getTime() <= Date.now()
+  }
+  if (plan === 'monthly' || plan === 'yearly') {
+    if (!shop.plan_expires_at) return true
+    return new Date(shop.plan_expires_at).getTime() <= Date.now()
+  }
   if (!shop.trial_ends_at) return false
-  return new Date(shop.trial_ends_at).getTime() < Date.now()
+  return new Date(shop.trial_ends_at).getTime() <= Date.now()
 }
 
 export function trialDaysLeft(shop) {
-  if (!shop || !shop.trial_ends_at) return 0
-  const ms = new Date(shop.trial_ends_at).getTime() - Date.now()
+  if (!shop) return 0
+  const plan = String(shop.plan || 'free').trim().toLowerCase()
+  const target =
+    plan === 'monthly' || plan === 'yearly' || (plan === 'pro' && shop.plan_expires_at)
+      ? shop.plan_expires_at
+      : shop.trial_ends_at
+  if (!target) return plan === 'pro' ? 365 : 0
+  const ms = new Date(target).getTime() - Date.now()
   return Math.max(0, Math.ceil(ms / 86400000))
+}
+
+export function planTotalDays(shop) {
+  const plan = String(shop?.plan || 'free').trim().toLowerCase()
+  if (plan === 'yearly') return 365
+  return 30
 }
 
 export function generateIdempotencyKey(prefix = 'web') {

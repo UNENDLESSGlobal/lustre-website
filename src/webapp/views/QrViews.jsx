@@ -21,6 +21,7 @@ import {
   IconPrint,
   IconYoutube,
 } from '../icons'
+import { FlyingTabs } from '../components/Motion'
 
 function SocialIcon({ platform }) {
   if (platform === 'instagram') return <IconInstagram />
@@ -131,21 +132,16 @@ export function QrPosterView() {
           </div>
         </div>
 
-        <div className="wa-tabs" style={{ marginBottom: 20 }}>
-          {[
-            ['menu', 'Menu'],
-            ['rewards', 'Rewards'],
-            ['website', 'Website'],
-          ].map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              className={`wa-tab ${purpose === k ? 'is-active' : ''}`}
-              onClick={() => setPurpose(k)}
-            >
-              {label}
-            </button>
-          ))}
+        <div style={{ marginBottom: 20 }}>
+          <FlyingTabs
+            value={purpose}
+            onChange={setPurpose}
+            items={[
+              { value: 'menu', label: 'Menu' },
+              { value: 'rewards', label: 'Rewards' },
+              { value: 'website', label: 'Website' },
+            ]}
+          />
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>

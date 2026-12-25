@@ -26,6 +26,8 @@ import {
 import {
   bumpCounter,
   getPublicBaseUrl,
+  isShopSubscriptionActive,
+  renderPlanExpiredHtml,
   resolveShopByIdentifier,
   supabaseServiceFetch,
   type Env,
@@ -72,6 +74,15 @@ export async function onRequestGet(ctx: {
       return new Response(renderNotFoundPage(lang), {
         status: 404,
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }
+    if (!isShopSubscriptionActive(shop)) {
+      return new Response(renderPlanExpiredHtml(shop.name), {
+        status: 403,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store, private',
+        },
       });
     }
 

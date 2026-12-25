@@ -5,11 +5,13 @@ import { useWebApp } from '../WebAppContext'
 import {
   PUBLIC_BASE_URL,
   calcSimplePoints,
+  getPlanLabel,
   getShopHandle,
   initials,
   isTrialExpired,
   trialDaysLeft,
 } from '../helpers'
+import { FlyingTabs } from '../components/Motion'
 import {
   IconArrowLeft,
   IconChevronRight,
@@ -57,13 +59,18 @@ export function MoreView() {
               connectlustre.pages.dev/{handle}
             </div>
             <div style={{ fontSize: 12, fontWeight: 600, color: expired ? 'var(--w-danger)' : 'var(--w-ink-muted)', marginTop: 2 }}>
-              {String(shop.plan || '').toLowerCase() === 'pro'
-                ? 'Plan: Pro'
-                : expired
-                  ? 'Free trial ended (read-only)'
-                  : `Free trial · ${trialDaysLeft(shop)} day${trialDaysLeft(shop) === 1 ? '' : 's'} left`}
+              {expired
+                ? `${getPlanLabel(shop)} expired — Website & QR paused`
+                : `${getPlanLabel(shop)} · ${trialDaysLeft(shop)} day${trialDaysLeft(shop) === 1 ? '' : 's'} left`}
             </div>
           </div>
+          <button
+            type="button"
+            className="wa-btn wa-btn-primary wa-btn-sm"
+            onClick={() => navigate('/app/plans')}
+          >
+            {expired ? 'Renew' : 'Plans'}
+          </button>
         </div>
       )}
 
@@ -102,22 +109,15 @@ export function MoreView() {
             <div style={{ fontWeight: 600 }}>Theme</div>
             <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>Switch light, dark, or system default</div>
           </div>
-          <div className="wa-tabs">
-            {[
-              ['system', 'System'],
-              ['light', 'Light'],
-              ['dark', 'Dark'],
-            ].map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className={`wa-tab ${themePref === k ? 'is-active' : ''}`}
-                onClick={() => updateTheme(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <FlyingTabs
+            value={themePref}
+            onChange={updateTheme}
+            items={[
+              { value: 'system', label: 'System' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
         </div>
         <div className="wa-list-row wa-list-row-static">
           <div style={{ flex: 1 }}>
@@ -133,6 +133,24 @@ export function MoreView() {
 
       <div className="wa-section-label">App &amp; tools</div>
       <div className="wa-card wa-card-flush">
+        <button type="button" className="wa-list-row" onClick={() => navigate('/app/gemini-key')}>
+          <span className="wa-icon-badge is-gold"><IconKey size={18} /></span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 600 }}>Gemini API key</div>
+            <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>Add menu items by clicking or uploading a photo</div>
+          </div>
+          <IconChevronRight />
+        </button>
+        <button type="button" className="wa-list-row" onClick={() => navigate('/app/plans')}>
+          <span className="wa-icon-badge"><IconStar size={18} /></span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 600 }}>Plans &amp; renewal</div>
+            <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>
+              {getPlanLabel(shop)} · {expired ? 'Expired' : `${trialDaysLeft(shop)} day${trialDaysLeft(shop) === 1 ? '' : 's'} left`}
+            </div>
+          </div>
+          <IconChevronRight />
+        </button>
         <a
           href={APK_DOWNLOAD_URL}
           target="_blank"
@@ -143,12 +161,12 @@ export function MoreView() {
           <span className="wa-icon-badge"><IconDownload size={18} /></span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>Download Android app</div>
-            <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>Get menu scanning &amp; Google Drive backup on mobile</div>
+            <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>Get Google Drive backup &amp; offline mode on mobile</div>
           </div>
           <IconExternal size={15} />
         </a>
         <div className="wa-list-row wa-list-row-static">
-          <span className="wa-icon-badge"><IconKey size={18} /></span>
+          <span className="wa-icon-badge"><IconStore size={18} /></span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>Account email</div>
             <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>{user?.email || '—'}</div>
@@ -388,14 +406,14 @@ export function LoyaltySettingsView() {
       </div>
 
       <form onSubmit={save} className="wa-card" style={{ display: 'grid', gap: 14 }}>
-        <div className="wa-tabs">
-          <button type="button" className={`wa-tab ${method === 'percentage' ? 'is-active' : ''}`} onClick={() => setMethod('percentage')}>
-            Percentage
-          </button>
-          <button type="button" className={`wa-tab ${method === 'slabs' ? 'is-active' : ''}`} onClick={() => setMethod('slabs')}>
-            Slabs
-          </button>
-        </div>
+        <FlyingTabs
+          value={method}
+          onChange={setMethod}
+          items={[
+            { value: 'percentage', label: 'Percentage' },
+            { value: 'slabs', label: 'Slabs' },
+          ]}
+        />
 
         {method === 'percentage' ? (
           <label className="wa-field">

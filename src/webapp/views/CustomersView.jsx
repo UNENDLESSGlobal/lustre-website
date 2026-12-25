@@ -11,6 +11,7 @@ import {
   normalizePhone,
 } from '../helpers'
 import { IconArrowLeft, IconCustomers, IconPlus, IconSearch } from '../icons'
+import { FlyingTabs } from '../components/Motion'
 
 export default function CustomersView() {
   const { shop, customers, refreshCustomers, showToast } = useWebApp()
@@ -421,24 +422,17 @@ export default function CustomersView() {
           />
         </div>
 
-        <div className="wa-tabs">
-          {[
-            ['all', 'All'],
-            ['new', 'New'],
-            ['regulars', 'Regulars'],
-            ['quiet', 'Quiet 30+'],
-            ['birthdays', 'Birthdays'],
-          ].map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              className={`wa-tab ${filter === k ? 'is-active' : ''}`}
-              onClick={() => setFilter(k)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <FlyingTabs
+          value={filter}
+          onChange={setFilter}
+          items={[
+            { value: 'all', label: 'All' },
+            { value: 'new', label: 'New' },
+            { value: 'regulars', label: 'Regulars' },
+            { value: 'quiet', label: 'Quiet 30+' },
+            { value: 'birthdays', label: 'Birthdays' },
+          ]}
+        />
 
         <select className="wa-select" style={{ width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="recent">Sort: Recent</option>

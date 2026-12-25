@@ -11,6 +11,7 @@ import {
   normalizePhone,
 } from '../helpers'
 import { IconOrders, IconPlus, IconSearch } from '../icons'
+import { FlyingTabs } from '../components/Motion'
 
 export default function OrdersView() {
   const { shop, orders, customers, refreshOrders, refreshCustomers, showToast } = useWebApp()
@@ -183,23 +184,17 @@ export default function OrdersView() {
           marginBottom: 16,
         }}
       >
-        <div className="wa-tabs">
-          <button type="button" className={`wa-tab ${tab === 'active' ? 'is-active' : ''}`} onClick={() => setTab('active')}>
-            Active{newCount > 0 ? ` (${newCount})` : ''}
-          </button>
-          <button type="button" className={`wa-tab ${tab === 'paid' ? 'is-active' : ''}`} onClick={() => setTab('paid')}>
-            Paid
-          </button>
-          <button type="button" className={`wa-tab ${tab === 'cancelled' ? 'is-active' : ''}`} onClick={() => setTab('cancelled')}>
-            Cancelled
-          </button>
-          <button type="button" className={`wa-tab ${tab === 'all' ? 'is-active' : ''}`} onClick={() => setTab('all')}>
-            Today
-          </button>
-          <button type="button" className={`wa-tab ${tab === 'history' ? 'is-active' : ''}`} onClick={() => setTab('history')}>
-            All history
-          </button>
-        </div>
+        <FlyingTabs
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'active', label: `Active${newCount > 0 ? ` (${newCount})` : ''}` },
+            { value: 'paid', label: 'Paid' },
+            { value: 'cancelled', label: 'Cancelled' },
+            { value: 'all', label: 'Today' },
+            { value: 'history', label: 'All history' },
+          ]}
+        />
 
         <div style={{ position: 'relative', minWidth: 230 }}>
           <span

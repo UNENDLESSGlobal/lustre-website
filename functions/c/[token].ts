@@ -11,7 +11,13 @@ import {
   type PublicReward,
   type PublicShop,
 } from '../_lib/render_public.ts';
-import { getPublicBaseUrl, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import {
+  getPublicBaseUrl,
+  isShopSubscriptionActive,
+  renderPlanExpiredHtml,
+  supabaseServiceFetch,
+  type Env,
+} from '../_lib/supabase.ts';
 
 export async function onRequestGet(ctx: {
   request: Request;
@@ -73,6 +79,15 @@ export async function onRequestGet(ctx: {
     return new Response(renderNotFoundPage(lang), {
       status: 404,
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+  }
+  if (!isShopSubscriptionActive(shop)) {
+    return new Response(renderPlanExpiredHtml(shop.name), {
+      status: 403,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+      },
     });
   }
 

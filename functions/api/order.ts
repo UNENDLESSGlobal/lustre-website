@@ -117,9 +117,9 @@ export async function onRequestPost(ctx: {
     });
   }
 
-  const shopRes = await supabaseServiceFetch<Array<{ id: string; name: string; whatsapp_number: string; phone: string; plan?: string; trial_ends_at?: string | null }>>(
+  const shopRes = await supabaseServiceFetch<Array<{ id: string; name: string; whatsapp_number: string; phone: string; plan?: string; trial_ends_at?: string | null; plan_expires_at?: string | null }>>(
     ctx.env,
-    `shops?id=eq.${encodeURIComponent(shopId)}&status=eq.active&select=id,name,whatsapp_number,phone,plan,trial_ends_at&limit=1`,
+    `shops?id=eq.${encodeURIComponent(shopId)}&status=eq.active&select=id,name,whatsapp_number,phone,plan,trial_ends_at,plan_expires_at&limit=1`,
   );
   const shop = shopRes.data?.[0];
   if (!shop) {

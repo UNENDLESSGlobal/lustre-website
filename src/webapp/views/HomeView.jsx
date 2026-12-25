@@ -5,6 +5,7 @@ import {
   PUBLIC_BASE_URL,
   formatInr,
   formatTime,
+  getPlanLabel,
   getShopHandle,
   isSameIstDay,
   isTrialExpired,
@@ -20,7 +21,6 @@ import {
   IconQr,
   IconTable,
 } from '../icons'
-import { LUSTRE_CONTACT_WHATSAPP_URL } from '../../lib/downloadConfig'
 
 export default function HomeView() {
   const navigate = useNavigate()
@@ -78,57 +78,53 @@ export default function HomeView() {
         </a>
       </div>
 
-      {/* Trial status banner */}
+      {/* Plan status banner */}
       {expired ? (
         <div className="wa-card wa-card-danger" style={{ marginBottom: 16 }}>
           <div style={{ fontWeight: 700, color: 'var(--w-danger)', fontSize: 15 }}>
-            Free trial ended
+            {getPlanLabel(shop)} expired
           </div>
           <p style={{ margin: '6px 0 12px', fontSize: 13.5, color: 'var(--w-ink)' }}>
-            Your 1-month free trial has ended. You can view your existing menu, customers, and
-            orders. New orders, table QRs, points, and edits are paused until upgraded to Pro.
+            Your plan has ended. Your website, digital menu, table QR codes, orders, and edits are
+            paused until you renew.
           </p>
-          <a
-            href={LUSTRE_CONTACT_WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
             className="wa-btn wa-btn-primary wa-btn-sm"
+            onClick={() => navigate('/app/plans')}
           >
-            Upgrade to Pro on WhatsApp
-          </a>
+            Renew plan →
+          </button>
         </div>
       ) : (
-        String(shop?.plan || '').toLowerCase() !== 'pro' &&
-        shop?.trial_ends_at && (
-          <div
-            className="wa-card wa-card-emerald"
-            style={{
-              padding: '11px 16px',
-              marginBottom: 16,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              flexWrap: 'wrap',
-            }}
+        <div
+          className="wa-card wa-card-emerald"
+          style={{
+            padding: '11px 16px',
+            marginBottom: 16,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--w-emerald-dark)' }}>
+            {getPlanLabel(shop)} · {trialDaysLeft(shop)} day{trialDaysLeft(shop) === 1 ? '' : 's'} left
+          </span>
+          <button
+            type="button"
+            className="wa-btn wa-btn-secondary wa-btn-sm"
+            style={{ padding: '5px 12px', fontSize: 12.5 }}
+            onClick={() => navigate('/app/plans')}
           >
-            <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--w-emerald-dark)' }}>
-              Free trial · {trialDaysLeft(shop)} day{trialDaysLeft(shop) === 1 ? '' : 's'} left
-            </span>
-            <a
-              href={LUSTRE_CONTACT_WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--w-emerald-dark)', textDecoration: 'none' }}
-            >
-              Upgrade to Pro →
-            </a>
-          </div>
-        )
+            Manage / Renew →
+          </button>
+        </div>
       )}
 
       {/* Desktop KPI summary strip */}
-      <div className="wa-kpi-grid">
+      <div className="wa-kpi-grid wa-stagger">
         <div className="wa-kpi">
           <div className="wa-kpi-label">Orders today</div>
           <div className="wa-kpi-val">{stats.ordersToday}</div>
@@ -149,7 +145,7 @@ export default function HomeView() {
 
       {/* Quick actions */}
       <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Quick actions</div>
-      <div className="wa-actions-grid">
+      <div className="wa-actions-grid wa-stagger">
         {quickActions.map((a) => {
           const Icon = a.icon
           return (

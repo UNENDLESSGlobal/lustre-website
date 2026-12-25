@@ -3,6 +3,8 @@ import { ownerSupabase } from '../../lib/ownerSupabase'
 import { useWebApp } from '../WebAppContext'
 import { formatInr, isTrialExpired, parseBulkMenuText } from '../helpers'
 import { IconEdit, IconMenu, IconPlus, IconTrash } from '../icons'
+import { FlyingTabs } from '../components/Motion'
+import { MenuScanModal } from './GeminiViews'
 
 export default function MenuView() {
   const { shop, categories, items, setItems, refreshMenu, showToast } = useWebApp()
@@ -10,6 +12,7 @@ export default function MenuView() {
   const [itemModal, setItemModal] = useState(null) // null | { mode, item }
   const [catModal, setCatModal] = useState(false)
   const [pasteModal, setPasteModal] = useState(false)
+  const [scanModal, setScanModal] = useState(false)
   const [busy, setBusy] = useState(false)
   const expired = isTrialExpired(shop)
 
@@ -206,6 +209,9 @@ export default function MenuView() {
             <button type="button" className="wa-btn wa-btn-secondary" onClick={() => setPasteModal(true)}>
               Paste list
             </button>
+            <button type="button" className="wa-btn wa-btn-tonal" onClick={() => setScanModal(true)}>
+              Add with AI photo
+            </button>
             <button type="button" className="wa-btn wa-btn-primary" onClick={openAddItem}>
               <IconPlus size={15} /> Add item
             </button>
@@ -215,25 +221,14 @@ export default function MenuView() {
 
       {categories.length > 0 && (
         <div style={{ marginBottom: 14, overflowX: 'auto', paddingBottom: 4 }}>
-          <div className="wa-tabs">
-            <button
-              type="button"
-              className={`wa-tab ${selectedCat === 'all' ? 'is-active' : ''}`}
-              onClick={() => setSelectedCat('all')}
-            >
-              All ({items.length})
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`wa-tab ${selectedCat === c.id ? 'is-active' : ''}`}
-                onClick={() => setSelectedCat(c.id)}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
+          <FlyingTabs
+            value={selectedCat}
+            onChange={setSelectedCat}
+            items={[
+              { value: 'all', label: `All (${items.length})` },
+              ...categories.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
         </div>
       )}
 
@@ -400,6 +395,12 @@ export default function MenuView() {
           </div>
         </div>
       )}
+
+      <MenuScanModal
+        open={scanModal}
+        onClose={() => setScanModal(false)}
+        onImported={refreshMenu}
+      />
     </div>
   )
 }

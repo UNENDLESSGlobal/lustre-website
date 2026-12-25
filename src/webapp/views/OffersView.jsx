@@ -4,6 +4,7 @@ import { ownerSupabase } from '../../lib/ownerSupabase'
 import { useWebApp } from '../WebAppContext'
 import { buildWaUri, isBirthdayTodayIst, isTrialExpired } from '../helpers'
 import { IconArrowLeft, IconPlus, IconTrash, IconWhatsApp } from '../icons'
+import { FlyingTabs } from '../components/Motion'
 
 export default function OffersView() {
   const navigate = useNavigate()
@@ -144,13 +145,15 @@ export default function OffersView() {
         )}
       </div>
 
-      <div className="wa-tabs" style={{ marginBottom: 16 }}>
-        <button type="button" className={`wa-tab ${tab === 'birthday' ? 'is-active' : ''}`} onClick={() => setTab('birthday')}>
-          Birthdays ({birthdayRecipients.length})
-        </button>
-        <button type="button" className={`wa-tab ${tab === 'custom' ? 'is-active' : ''}`} onClick={() => setTab('custom')}>
-          Custom reminders ({customReminders.length})
-        </button>
+      <div style={{ marginBottom: 16 }}>
+        <FlyingTabs
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'birthday', label: `Birthdays (${birthdayRecipients.length})` },
+            { value: 'custom', label: `Custom reminders (${customReminders.length})` },
+          ]}
+        />
       </div>
 
       {tab === 'birthday' ? (
