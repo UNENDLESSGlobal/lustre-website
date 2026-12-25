@@ -1,4 +1,8 @@
 import { getBusinessType } from './business_registry.ts';
+import {
+  buildAutoLoginHeadScript,
+  buildPersistCardHeadScript,
+} from './customer_session.ts';
 import QRCode from 'qrcode';
 import { escapeHtml, pageShell, safeExternalUrl } from './html.ts';
 import { getMessages, type LangCode } from './i18n.ts';
@@ -207,11 +211,12 @@ export async function renderQrSvg(url: string): Promise<string> {
   return QRCode.toString(url, { type: 'svg', margin: 1, width: 180 });
 }
 
-export function renderNotFoundPage(lang: LangCode = 'en'): string {
+export function renderNotFoundPage(lang: LangCode = 'en', headExtra = ''): string {
   const m = getMessages(lang);
   return pageShell({
     title: `${m.notFoundTitle} — Lustre`,
     lang,
+    headExtra,
     body: `<div class="card">
       <h1>${escapeHtml(m.notFoundTitle)}</h1>
       <p class="muted">${escapeHtml(m.notFoundBody)}</p>
@@ -226,6 +231,7 @@ export function renderJoinPage(opts: {
   refToken?: string;
   error?: string;
   turnstileSiteKey?: string;
+  clearCache?: boolean;
 }): string {
   const m = getMessages(opts.lang);
   const spec = getBusinessType(opts.shop.business_type ?? opts.shop.category);
@@ -237,6 +243,12 @@ export function renderJoinPage(opts: {
   const turnstileHead = opts.turnstileSiteKey
     ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
     : '';
+  const autoLoginScript = buildAutoLoginHeadScript({
+    shopId: opts.shop.id,
+    handle,
+    lang: opts.lang,
+    clearCache: opts.clearCache,
+  });
   const serviceConsentText = isTuition
     ? (opts.lang === 'hi'
         ? 'माता-पिता या अभिभावक के रूप में, मैं कक्षा और रिवॉर्ड्स के लिए विवरण सहेजने की सहमति देता/देती हूँ। (कानूनी समीक्षा कराएं)'
@@ -249,7 +261,7 @@ export function renderJoinPage(opts: {
     title: `${opts.shop.name} — ${m.scanJoinTitle}`,
     lang: opts.lang,
     accentColor: opts.shop.settings?.accent || opts.shop.theme?.primary,
-    headExtra: turnstileHead,
+    headExtra: `${autoLoginScript}${turnstileHead}`,
     footerRefSlug: handle,
     madeWithText: m.madeWithLustre,
     body: `
@@ -391,10 +403,17 @@ export async function renderCustomerCardPage(opts: {
       </div>`
     : '';
 
+  const cacheScript = buildPersistCardHeadScript({
+    shopId: opts.shop.id,
+    handle,
+    token: opts.customer.card_token,
+  });
+
   return pageShell({
     title: `${firstName} — ${opts.shop.name}`,
     lang: opts.lang,
     accentColor: stampColor,
+    headExtra: cacheScript,
     footerRefSlug: handle,
     madeWithText: m.madeWithLustre,
     body: `
@@ -464,6 +483,7 @@ export async function renderCustomerCardPage(opts: {
             <input type="hidden" name="lang" value="${escapeHtml(opts.lang)}">
             <button class="btn btn-outline btn-sm" type="submit">${escapeHtml(m.requestDeletion)}</button>
           </form>
+          <a class="btn btn-outline btn-sm" href="/${encodeURIComponent(handle)}/join?logout=1&amp;lang=${escapeHtml(opts.lang)}">Switch account / Log out</a>
         </div>
       </div>`,
   });
@@ -523,12 +543,19 @@ export async function renderShopRewardsPortalPage(opts: {
   baseUrl: string;
   lang: LangCode;
   notice?: string;
+  clearCache?: boolean;
 }): Promise<string> {
   const m = getMessages(opts.lang);
   const handle = getShopHandle(opts.shop);
   const lcfg = opts.shop.loyalty_config;
   const joinUrl = `${opts.baseUrl.replace(/\/$/, '')}/${encodeURIComponent(handle)}/join`;
   const qrSvg = await renderQrSvg(joinUrl);
+  const autoLoginScript = buildAutoLoginHeadScript({
+    shopId: opts.shop.id,
+    handle,
+    lang: opts.lang,
+    clearCache: opts.clearCache,
+  });
   const ptDesc = lcfg?.points?.mode === 'spend'
     ? `Earn ${lcfg.points.pointsPer100Inr ?? 10} points per ₹100 spent`
     : `Earn ${lcfg?.points?.pointsPerVisit ?? 1} point(s) every visit`;
@@ -543,6 +570,7 @@ export async function renderShopRewardsPortalPage(opts: {
     title: `${opts.shop.name} — Loyalty & Rewards`,
     lang: opts.lang,
     accentColor: opts.shop.settings?.accent ?? opts.shop.theme?.primary,
+    headExtra: autoLoginScript,
     footerRefSlug: handle,
     madeWithText: m.madeWithLustre,
     body: `

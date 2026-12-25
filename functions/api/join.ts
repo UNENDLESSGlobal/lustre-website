@@ -1,3 +1,4 @@
+import { buildSetCustomerCookieHeader } from '../_lib/customer_session.ts';
 import { normalizeLang } from '../_lib/i18n.ts';
 import { normalizePhone } from '../_lib/phone.ts';
 import { checkRateLimit, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
@@ -307,11 +308,17 @@ export async function onRequestPost(ctx: {
     ]),
   });
 
-  return Response.redirect(
-    new URL(
-      `/c/${encodeURIComponent(customer.card_token)}?lang=${lang}`,
-      ctx.request.url,
-    ).toString(),
-    303,
+  const redirectUrl = new URL(
+    `/c/${encodeURIComponent(customer.card_token)}?lang=${lang}`,
+    ctx.request.url,
   );
+  const headers = new Headers();
+  headers.set('Location', redirectUrl.toString());
+  headers.set('Cache-Control', 'no-store, private');
+  headers.set('Vary', 'Cookie');
+  headers.append(
+    'Set-Cookie',
+    buildSetCustomerCookieHeader(shop.id, customer.card_token),
+  );
+  return new Response(null, { status: 303, headers });
 }

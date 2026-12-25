@@ -1,4 +1,9 @@
 import { getBusinessType } from '../_lib/business_registry.ts';
+import {
+  buildClearCustomerCookieHeaders,
+  extractCachedCustomerToken,
+  verifyCachedCustomer,
+} from '../_lib/customer_session.ts';
 import { escapeHtml, pageShell } from '../_lib/html.ts';
 import { getMessages, normalizeLang } from '../_lib/i18n.ts';
 import { getShopHandle, isShopIdentifier } from '../_lib/public_id.ts';
@@ -70,20 +75,84 @@ export async function onRequestGet(ctx: {
       });
     }
 
-    if (page === 'join') {
+    if (page === 'join' || page === 'rewards') {
       const ref = url.searchParams.get('ref')?.trim() || undefined;
       const err = url.searchParams.get('error')?.trim() || undefined;
-      const turnstileSiteKey =
-        ctx.env.TURNSTILE_SITE_KEY && ctx.env.TURNSTILE_SECRET_KEY
-          ? ctx.env.TURNSTILE_SITE_KEY
-          : undefined;
-      return new Response(
-        renderJoinPage({ shop, lang, refToken: ref, error: err, turnstileSiteKey }),
-        {
-          status: 200,
-          headers: { 'Content-Type': 'text/html; charset=utf-8' },
-        },
+      const logout =
+        url.searchParams.get('logout') === '1' ||
+        url.searchParams.get('switch') === '1';
+      const handle = getShopHandle(shop);
+      let clearCache = logout;
+
+      const headers = new Headers();
+      headers.set('Content-Type', 'text/html; charset=utf-8');
+      headers.set('Cache-Control', 'no-store, private');
+      headers.set('Vary', 'Cookie');
+
+      if (!logout) {
+        const cachedToken = extractCachedCustomerToken(
+          ctx.request,
+          shop.id,
+          handle,
+        );
+        if (cachedToken) {
+          const verifiedToken = await verifyCachedCustomer(
+            ctx.env,
+            shop.id,
+            cachedToken,
+          );
+          if (verifiedToken) {
+            const target = new URL(
+              `/c/${encodeURIComponent(verifiedToken)}?lang=${encodeURIComponent(lang)}`,
+              url.origin,
+            );
+            const redirectHeaders = new Headers();
+            redirectHeaders.set('Location', target.toString());
+            redirectHeaders.set('Cache-Control', 'no-store, private');
+            redirectHeaders.set('Vary', 'Cookie');
+            return new Response(null, { status: 302, headers: redirectHeaders });
+          }
+          clearCache = true;
+        }
+      }
+
+      if (clearCache) {
+        for (const h of buildClearCustomerCookieHeaders(shop.id, handle)) {
+          headers.append('Set-Cookie', h);
+        }
+      }
+
+      if (page === 'join') {
+        const turnstileSiteKey =
+          ctx.env.TURNSTILE_SITE_KEY && ctx.env.TURNSTILE_SECRET_KEY
+            ? ctx.env.TURNSTILE_SITE_KEY
+            : undefined;
+        return new Response(
+          renderJoinPage({
+            shop,
+            lang,
+            refToken: ref,
+            error: err,
+            turnstileSiteKey,
+            clearCache,
+          }),
+          { status: 200, headers },
+        );
+      }
+
+      const rewardsRes = await supabaseServiceFetch<PublicReward[]>(
+        ctx.env,
+        `rewards?shop_id=eq.${encodeURIComponent(shop.id)}&active=eq.true&order=sort.asc`,
       );
+      const html = await renderShopRewardsPortalPage({
+        shop,
+        rewards: rewardsRes.data ?? [],
+        baseUrl: getPublicBaseUrl(ctx.env, url.origin),
+        lang,
+        notice: url.searchParams.get('notice')?.trim() || undefined,
+        clearCache,
+      });
+      return new Response(html, { status: 200, headers });
     }
 
     if (page === 'privacy') {
@@ -102,24 +171,6 @@ export async function onRequestGet(ctx: {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         },
       );
-    }
-
-    if (page === 'rewards') {
-      const rewardsRes = await supabaseServiceFetch<PublicReward[]>(
-        ctx.env,
-        `rewards?shop_id=eq.${encodeURIComponent(shop.id)}&active=eq.true&order=sort.asc`,
-      );
-      const html = await renderShopRewardsPortalPage({
-        shop,
-        rewards: rewardsRes.data ?? [],
-        baseUrl: getPublicBaseUrl(ctx.env, url.origin),
-        lang,
-        notice: url.searchParams.get('notice')?.trim() || undefined,
-      });
-      return new Response(html, {
-        status: 200,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      });
     }
 
     if (page === 'size-guide') {

@@ -1,3 +1,7 @@
+import {
+  buildClearStaleTokenScript,
+  buildSetCustomerCookieHeader,
+} from '../_lib/customer_session.ts';
 import { normalizeLang } from '../_lib/i18n.ts';
 import {
   renderCustomerCardPage,
@@ -32,10 +36,17 @@ export async function onRequestGet(ctx: {
   );
   const customer = custRes.data?.[0];
   if (!customer) {
-    return new Response(renderNotFoundPage(lang), {
-      status: 404,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    });
+    return new Response(
+      renderNotFoundPage(lang, buildClearStaleTokenScript(token)),
+      {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store, private',
+          'Vary': 'Cookie',
+        },
+      },
+    );
   }
 
   const [shopRes, rewardsRes, ledgerRes, passesRes] = await Promise.all([
@@ -85,11 +96,14 @@ export async function onRequestGet(ctx: {
     notice,
   });
 
-  return new Response(html, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
-  });
+  const headers = new Headers();
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'no-store, private');
+  headers.set('Vary', 'Cookie');
+  headers.append(
+    'Set-Cookie',
+    buildSetCustomerCookieHeader(shop.id, customer.card_token),
+  );
+
+  return new Response(html, { status: 200, headers });
 }
