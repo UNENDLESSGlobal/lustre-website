@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ownerSupabase } from '../../lib/ownerSupabase'
 import { useWebApp } from '../WebAppContext'
 import {
+  buildWaUri,
   formatDate,
   formatInr,
   formatPhone,
@@ -10,8 +11,8 @@ import {
   isTrialExpired,
   normalizePhone,
 } from '../helpers'
-import { IconArrowLeft, IconCustomers, IconPlus, IconSearch } from '../icons'
-import { FlyingTabs } from '../components/Motion'
+import { IconArrowLeft, IconCustomers, IconPlus, IconSearch, IconWhatsApp } from '../icons'
+import { FlyingTabs, PortalModal } from '../components/Motion'
 
 export default function CustomersView() {
   const { shop, customers, refreshCustomers, showToast } = useWebApp()
@@ -262,6 +263,17 @@ export default function CustomersView() {
                   </strong>
                 </div>
               </div>
+
+              <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a
+                  href={buildWaUri(selected.phone_e164, `Hi ${selected.name}! Greetings from ${shop?.name || 'us'}.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="wa-btn wa-btn-primary wa-btn-sm"
+                >
+                  <IconWhatsApp size={15} /> Send message on WhatsApp
+                </a>
+              </div>
             </div>
 
             {bdayToday && !expired && (
@@ -489,9 +501,7 @@ export default function CustomersView() {
         </div>
       )}
 
-      {addOpen && (
-        <div className="wa-modal-backdrop" onClick={() => setAddOpen(false)}>
-          <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+      <PortalModal open={addOpen} onClose={() => setAddOpen(false)}>
             <h2 style={{ fontSize: 18, marginBottom: 12 }}>Add customer</h2>
             <form onSubmit={handleAddCustomer} style={{ display: 'grid', gap: 12 }}>
               <label className="wa-field">
@@ -521,9 +531,7 @@ export default function CustomersView() {
                 <button type="submit" className="wa-btn wa-btn-primary" disabled={busy}>Save customer</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
     </div>
   )
 }

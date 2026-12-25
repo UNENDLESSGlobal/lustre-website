@@ -22,6 +22,7 @@ import {
   IconLogout,
   IconMenu,
   IconMore,
+  IconOffer,
   IconOrders,
   IconPlusCircle,
   IconQr,
@@ -35,7 +36,7 @@ import MenuView from './views/MenuView'
 import { GiveRewardView, VisitView } from './views/VisitAndRewardViews'
 import { QrPosterView, TableQrView } from './views/QrViews'
 import OffersView from './views/OffersView'
-import PlansView from './views/PlansView'
+import PlansView, { PlanPaymentView } from './views/PlansView'
 import { GeminiKeyView } from './views/GeminiViews'
 import {
   LoyaltySettingsView,
@@ -55,6 +56,7 @@ const DESKTOP_PRIMARY_NAV = [
 const QUICK_NAV = [
   { key: 'visit', label: 'Record visit', path: '/app/visit', icon: IconPlusCircle },
   { key: 'give-reward', label: 'Give reward', path: '/app/give-reward', icon: IconGift },
+  { key: 'offers', label: 'Send offer', path: '/app/offers', icon: IconOffer },
   { key: 'qr', label: 'Show QR', path: '/app/qr', icon: IconQr },
   { key: 'tables', label: 'Table QR codes', path: '/app/tables', icon: IconTable },
 ]
@@ -85,7 +87,7 @@ function activeDesktopPrimaryKey(pathname) {
   if (pathname.startsWith('/app/orders')) return 'orders'
   if (pathname.startsWith('/app/customers')) return 'customers'
   if (pathname.startsWith('/app/menu')) return 'menu'
-  if (pathname === '/app' || pathname === '/app/' || pathname.startsWith('/app/offers')) {
+  if (pathname === '/app' || pathname === '/app/') {
     return 'home'
   }
   return null
@@ -94,6 +96,7 @@ function activeDesktopPrimaryKey(pathname) {
 function activeQuickKey(pathname) {
   if (pathname.startsWith('/app/visit')) return 'visit'
   if (pathname.startsWith('/app/give-reward')) return 'give-reward'
+  if (pathname.startsWith('/app/offers')) return 'offers'
   if (pathname.startsWith('/app/qr')) return 'qr'
   if (pathname.startsWith('/app/tables')) return 'tables'
   return null
@@ -507,6 +510,7 @@ function WebAppShell() {
                 <Route path="tables" element={<TableQrView />} />
                 <Route path="offers" element={<OffersView />} />
                 <Route path="plans" element={<PlansView />} />
+                <Route path="plans/:planId/pay" element={<PlanPaymentView />} />
                 <Route path="gemini-key" element={<GeminiKeyView />} />
                 <Route path="more" element={<MoreView />} />
                 <Route path="website" element={<WebsiteEditorView />} />
@@ -547,6 +551,8 @@ function WebAppShell() {
           })}
         </div>
       </nav>
+
+      <div id="wa-modal-root" />
 
       {toast && (
         <div

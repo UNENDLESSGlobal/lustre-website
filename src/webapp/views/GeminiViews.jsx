@@ -9,6 +9,7 @@ import {
   validateGeminiKey,
 } from '../geminiScanner'
 import { IconArrowLeft, IconExternal, IconKey, IconPlus, IconTrash } from '../icons'
+import { PortalModal } from '../components/Motion'
 
 export function GeminiKeyView() {
   const navigate = useNavigate()
@@ -113,7 +114,8 @@ export function GeminiKeyView() {
 export function MenuScanModal({ open, onClose, onImported }) {
   const navigate = useNavigate()
   const { shop, categories, items, showToast } = useWebApp()
-  const fileRef = useRef(null)
+  const cameraRef = useRef(null)
+  const uploadRef = useRef(null)
   const [files, setFiles] = useState([])
   const [scanning, setScanning] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -206,8 +208,7 @@ export function MenuScanModal({ open, onClose, onImported }) {
   }
 
   return (
-    <div className="wa-modal-backdrop" onClick={onClose}>
-      <div className="wa-modal" style={{ maxWidth: 680 }} onClick={(e) => e.stopPropagation()}>
+    <PortalModal open={open} onClose={onClose} maxWidth={680}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h2 style={{ fontSize: 19 }}>Add menu by photo (Gemini AI)</h2>
           {modelUsed && <span className="wa-badge wa-badge-emerald">{modelUsed}</span>}
@@ -238,13 +239,26 @@ export function MenuScanModal({ open, onClose, onImported }) {
         ) : (
           <div style={{ display: 'grid', gap: 14 }}>
             <input
-              ref={fileRef}
+              ref={cameraRef}
               type="file"
               accept="image/*"
               capture="environment"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                runScan(e.target.files)
+                e.target.value = ''
+              }}
+            />
+            <input
+              ref={uploadRef}
+              type="file"
+              accept="image/*"
               multiple
               style={{ display: 'none' }}
-              onChange={(e) => runScan(e.target.files)}
+              onChange={(e) => {
+                runScan(e.target.files)
+                e.target.value = ''
+              }}
             />
 
             {scanned.length === 0 ? (
@@ -258,19 +272,29 @@ export function MenuScanModal({ open, onClose, onImported }) {
                 }}
               >
                 <div style={{ fontWeight: 700, fontSize: 15.5, marginBottom: 6 }}>
-                  {scanning ? 'Scanning your menu photo...' : 'Take or upload menu photos (up to 4)'}
+                  {scanning ? 'Scanning your menu photo...' : 'Click or upload menu photos (up to 4)'}
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--w-ink-muted)', marginBottom: 14 }}>
+                <div style={{ fontSize: 13, color: 'var(--w-ink-muted)', marginBottom: 16 }}>
                   Supports English, Hindi, and Bengali printed menus
                 </div>
-                <button
-                  type="button"
-                  className="wa-btn wa-btn-primary"
-                  disabled={scanning}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <IconPlus size={15} /> {scanning ? 'Analyzing...' : 'Choose / capture photo'}
-                </button>
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="wa-btn wa-btn-primary"
+                    disabled={scanning}
+                    onClick={() => cameraRef.current?.click()}
+                  >
+                    <IconPlus size={15} /> {scanning ? 'Analyzing...' : 'Take photo'}
+                  </button>
+                  <button
+                    type="button"
+                    className="wa-btn wa-btn-secondary"
+                    disabled={scanning}
+                    onClick={() => uploadRef.current?.click()}
+                  >
+                    {scanning ? 'Please wait...' : 'Upload photo'}
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -278,7 +302,7 @@ export function MenuScanModal({ open, onClose, onImported }) {
                   <span style={{ fontSize: 13.5, fontWeight: 600 }}>
                     Found {scanned.length} items — review &amp; edit before importing
                   </span>
-                  <button type="button" className="wa-btn wa-btn-secondary wa-btn-sm" onClick={() => fileRef.current?.click()}>
+                  <button type="button" className="wa-btn wa-btn-secondary wa-btn-sm" onClick={() => uploadRef.current?.click()}>
                     Scan another photo
                   </button>
                 </div>
@@ -363,7 +387,6 @@ export function MenuScanModal({ open, onClose, onImported }) {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </PortalModal>
   )
 }

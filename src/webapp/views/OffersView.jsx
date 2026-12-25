@@ -4,7 +4,7 @@ import { ownerSupabase } from '../../lib/ownerSupabase'
 import { useWebApp } from '../WebAppContext'
 import { buildWaUri, isBirthdayTodayIst, isTrialExpired } from '../helpers'
 import { IconArrowLeft, IconPlus, IconTrash, IconWhatsApp } from '../icons'
-import { FlyingTabs } from '../components/Motion'
+import { FlyingTabs, PortalModal } from '../components/Motion'
 
 export default function OffersView() {
   const navigate = useNavigate()
@@ -274,9 +274,7 @@ export default function OffersView() {
         </div>
       )}
 
-      {addOpen && (
-        <div className="wa-modal-backdrop" onClick={() => setAddOpen(false)}>
-          <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+      <PortalModal open={addOpen} onClose={() => setAddOpen(false)}>
             <h2 style={{ fontSize: 18, marginBottom: 12 }}>New custom reminder</h2>
             <form onSubmit={createCustomReminder} style={{ display: 'grid', gap: 12 }}>
               <label className="wa-field">
@@ -296,9 +294,7 @@ export default function OffersView() {
                 <button type="submit" className="wa-btn wa-btn-primary" disabled={busy}>Create</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
     </div>
   )
 }

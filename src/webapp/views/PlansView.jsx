@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { ownerSupabase } from '../../lib/ownerSupabase'
 import { useWebApp } from '../WebAppContext'
 import {
@@ -13,9 +13,10 @@ import {
 import {
   LUSTRE_CONTACT_EMAIL,
   LUSTRE_CONTACT_WHATSAPP,
-  LUSTRE_CONTACT_WHATSAPP_URL,
 } from '../../lib/downloadConfig'
-import { IconArrowLeft, IconWhatsApp } from '../icons'
+import { IconArrowLeft, IconCopy, IconExternal, IconWhatsApp } from '../icons'
+
+const UPI_ID = '9874855921@fam'
 
 const FALLBACK_PLANS = [
   {
@@ -64,13 +65,8 @@ const FALLBACK_PLANS = [
   },
 ]
 
-export default function PlansView() {
-  const navigate = useNavigate()
-  const { shop } = useWebApp()
+function useSubscriptionPlans() {
   const [plans, setPlans] = useState(FALLBACK_PLANS)
-  const [selectedPlanId, setSelectedPlanId] = useState('monthly')
-  const [qrMissing, setQrMissing] = useState(false)
-
   useEffect(() => {
     if (!ownerSupabase) return
     let active = true
@@ -88,26 +84,23 @@ export default function PlansView() {
       active = false
     }
   }, [])
+  return plans
+}
 
-  const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[1] || plans[0]
-  const handle = getShopHandle(shop)
+export default function PlansView() {
+  const navigate = useNavigate()
+  const { shop } = useWebApp()
+  const plans = useSubscriptionPlans()
+
   const expired = isTrialExpired(shop)
   const daysLeft = trialDaysLeft(shop)
   const totalDays = planTotalDays(shop)
   const pct = Math.max(0, Math.min(100, Math.round((daysLeft / totalDays) * 100)))
 
-  const waMessage = `Hi Lustre! I just paid for the ${selectedPlan.name} (₹${selectedPlan.price_inr}) for my shop "${shop?.name || ''}" (@${handle}). Attaching payment screenshot here to activate/renew.`
-  const waHref = selectedPlan.id === 'free'
-    ? LUSTRE_CONTACT_WHATSAPP_URL
-    : buildWaUri('+919831541520', waMessage)
-
-  const mailSubject = encodeURIComponent(
-    `Lustre Plan Payment — ${selectedPlan.name} — ${shop?.name || ''}`,
-  )
-  const mailBody = encodeURIComponent(
-    `Hi Lustre team,\n\nI have completed the payment of ₹${selectedPlan.price_inr} for the ${selectedPlan.name}.\nShop: ${shop?.name || ''}\nLink: connectlustre.pages.dev/${handle}\n\nPlease find my transaction screenshot attached.\n\nThank you!`,
-  )
-  const mailHref = `mailto:${LUSTRE_CONTACT_EMAIL}?subject=${mailSubject}&body=${mailBody}`
+  function selectPlan(plan) {
+    if (plan.id === 'free') return
+    navigate(`/app/plans/${encodeURIComponent(plan.id)}/pay`)
+  }
 
   return (
     <div style={{ maxWidth: 1020 }}>
@@ -119,7 +112,7 @@ export default function PlansView() {
         <div>
           <h1 className="wa-page-title">Plans &amp; Renewal</h1>
           <div className="wa-page-subtitle">
-            Choose a plan below · Pay via FamApp QR · Renewed within 24 hours
+            Select a plan to continue to payment · Renewed within 24 hours
           </div>
         </div>
       </div>
@@ -128,7 +121,7 @@ export default function PlansView() {
       {shop && (
         <div
           className={`wa-card ${expired ? 'wa-card-danger' : 'wa-card-emerald'}`}
-          style={{ marginBottom: 20 }}
+          style={{ marginBottom: 22 }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
@@ -148,27 +141,33 @@ export default function PlansView() {
           </div>
           {expired && (
             <div style={{ fontSize: 13, color: 'var(--w-danger)', fontWeight: 600 }}>
-              Renew now to bring your website, digital menu, and table QR codes back online.
+              Select Monthly or Yearly below to renew and bring your website, digital menu, and table QR codes back online.
             </div>
           )}
         </div>
       )}
 
       {/* 3-Column Plans: Free (left) | Monthly (center) | Yearly (right) */}
-      <div className="wa-grid-3 wa-stagger" style={{ marginBottom: 24 }}>
+      <div className="wa-grid-3 wa-stagger">
         {plans.map((plan) => {
-          const isSelected = selectedPlanId === plan.id
           const isMonthly = plan.id === 'monthly'
+          const isFree = plan.id === 'free'
           const isCurrent = String(shop?.plan || 'free').toLowerCase() === plan.id
           const features = Array.isArray(plan.features) ? plan.features : []
           return (
             <div
               key={plan.id}
-              className={`wa-plan-card ${isSelected ? 'is-selected' : ''} ${isMonthly ? 'is-featured' : ''}`}
-              onClick={() => setSelectedPlanId(plan.id)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === 'Enter' && setSelectedPlanId(plan.id)}
+              className={`wa-plan-card ${isMonthly ? 'is-featured' : ''}`}
+              onClick={() => selectPlan(plan)}
+              role={isFree ? undefined : 'button'}
+              tabIndex={isFree ? undefined : 0}
+              onKeyDown={(e) => {
+                if (!isFree && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault()
+                  selectPlan(plan)
+                }
+              }}
+              style={isFree ? { cursor: 'default' } : undefined}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 17, fontWeight: 700 }}>{plan.name}</span>
@@ -197,105 +196,152 @@ export default function PlansView() {
                 ))}
               </ul>
 
-              <button
-                type="button"
-                className={`wa-btn wa-btn-full ${isSelected ? 'wa-btn-primary' : 'wa-btn-secondary'}`}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setSelectedPlanId(plan.id)
-                }}
-              >
-                {plan.id === 'free'
-                  ? isCurrent
-                    ? 'Current plan'
-                    : 'Free trial info'
-                  : isSelected
-                    ? `Selected · Pay ₹${plan.price_inr}`
-                    : `Select ${plan.name}`}
-              </button>
+              {isFree ? (
+                <button type="button" className="wa-btn wa-btn-secondary wa-btn-full" disabled>
+                  {isCurrent ? 'Current plan' : 'Included at signup'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`wa-btn wa-btn-full ${isMonthly ? 'wa-btn-primary' : 'wa-btn-tonal'}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    selectPlan(plan)
+                  }}
+                >
+                  Select {plan.name} →
+                </button>
+              )}
             </div>
           )
         })}
       </div>
+    </div>
+  )
+}
 
-      {/* FamApp QR Payment Instructions */}
-      <div className="wa-card" style={{ display: 'grid', gap: 18 }}>
+export function PlanPaymentView() {
+  const { planId } = useParams()
+  const navigate = useNavigate()
+  const { shop, showToast } = useWebApp()
+  const plans = useSubscriptionPlans()
+
+  const plan = plans.find((p) => p.id === planId && p.id !== 'free') || plans.find((p) => p.id === 'monthly') || plans[0]
+  const handle = getShopHandle(shop)
+
+  // Direct UPI deep-link — omits `am` so user enters the amount cleanly in their UPI app
+  const upiNote = `Lustre ${plan.name} - ${shop?.name || handle}`.slice(0, 50)
+  const upiHref = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent('Lustre')}&cu=INR&tn=${encodeURIComponent(upiNote)}`
+
+  const waMessage = `Hi Lustre! I just paid ₹${plan.price_inr} for the ${plan.name} for my shop "${shop?.name || ''}" (@${handle}) via UPI. Attaching the transaction screenshot here to activate/renew.`
+  const waHref = buildWaUri('+919831541520', waMessage)
+
+  const mailSubject = encodeURIComponent(`Lustre Plan Payment — ${plan.name} — ${shop?.name || ''}`)
+  const mailBody = encodeURIComponent(
+    `Hi Lustre team,\n\nI have completed the UPI payment of ₹${plan.price_inr} for the ${plan.name}.\nShop: ${shop?.name || ''}\nLink: connectlustre.pages.dev/${handle}\n\nPlease find my transaction screenshot attached.\n\nThank you!`,
+  )
+  const mailHref = `mailto:${LUSTRE_CONTACT_EMAIL}?subject=${mailSubject}&body=${mailBody}`
+
+  function copyUpiId() {
+    navigator.clipboard?.writeText(UPI_ID)
+    showToast('UPI ID copied!', 'success')
+  }
+
+  return (
+    <div style={{ maxWidth: 820 }}>
+      <button type="button" className="wa-back-btn" style={{ marginBottom: 14 }} onClick={() => navigate('/app/plans')}>
+        <IconArrowLeft size={15} /> Back to plans
+      </button>
+
+      <div className="wa-page-header">
         <div>
-          <span className="wa-badge wa-badge-gold" style={{ marginBottom: 8 }}>
-            Activated within 24 hours
-          </span>
-          <h2 style={{ fontSize: 20, marginBottom: 6 }}>
-            Pay &amp; renew with FamApp
-          </h2>
-          <p style={{ margin: 0, fontSize: 14, color: 'var(--w-ink-muted)', maxWidth: 680 }}>
-            Scan the FamApp QR code below to pay for your selected plan{' '}
-            <strong style={{ color: 'var(--w-ink)' }}>
-              ({selectedPlan.name} — ₹{selectedPlan.price_inr})
-            </strong>
-            . After making the payment, please <strong>send a screenshot of the transaction</strong>{' '}
-            via WhatsApp or Email using the direct buttons below. Your plan will be activated or
-            renewed <strong>within 24 hours</strong>.
-          </p>
+          <h1 className="wa-page-title">Pay with UPI</h1>
+          <div className="wa-page-subtitle">
+            {plan.name} · <strong>₹{Number(plan.price_inr || 0).toLocaleString('en-IN')}</strong> for{' '}
+            {plan.duration_days === 365 ? '1 year (365 days)' : `${plan.duration_days} days`}
+          </div>
         </div>
+        <span className="wa-badge wa-badge-gold" style={{ padding: '7px 14px', fontSize: 12.5 }}>
+          Renewed within 24 hours
+        </span>
+      </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
+      <div className="wa-card" style={{ display: 'grid', gap: 20 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, alignItems: 'center', justifyContent: 'center' }}>
+          {/* Branded UPI QR code with circular Lustre logo */}
           <div
             style={{
-              width: 240,
-              minHeight: 240,
-              borderRadius: 24,
+              width: 268,
+              borderRadius: 26,
               border: '1.5px solid var(--w-border)',
               background: '#fff',
-              padding: 14,
+              padding: 16,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
               textAlign: 'center',
-              gap: 8,
+              gap: 10,
+              boxShadow: '0 8px 24px rgba(20, 32, 30, 0.08)',
             }}
           >
-            {!qrMissing ? (
-              <>
-                <img
-                  src="/images/famapp-qr.png"
-                  alt="FamApp Payment QR Code"
-                  style={{ width: 204, height: 204, objectFit: 'contain', borderRadius: 14 }}
-                  onError={() => setQrMissing(true)}
-                />
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#14201e' }}>
-                  Scan with FamApp / UPI
-                </span>
-              </>
-            ) : (
-              <div style={{ color: '#475753', fontSize: 12.5, padding: 8 }}>
-                <strong style={{ display: 'block', color: '#14201e', marginBottom: 4, fontSize: 14 }}>
-                  FamApp QR Code
-                </strong>
-                Add your FamApp QR image at{' '}
-                <code style={{ fontSize: 11 }}>public/images/famapp-qr.png</code>{' '}
-                (or pay via WhatsApp details below).
-              </div>
-            )}
+            <img
+              src="/images/upi-qr.png"
+              alt="Pay with UPI QR Code"
+              style={{ width: 228, height: 228, objectFit: 'contain', borderRadius: 16, display: 'block' }}
+            />
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#14201e' }}>
+              Scan to pay with any UPI app
+            </span>
           </div>
 
-          <div style={{ flex: '1 1 280px', display: 'grid', gap: 12 }}>
+          <div style={{ flex: '1 1 300px', display: 'grid', gap: 14 }}>
+            {/* Direct UPI ID & Pay button */}
+            <div
+              style={{
+                background: 'var(--w-emerald-soft)',
+                borderRadius: 22,
+                padding: '16px 18px',
+                display: 'grid',
+                gap: 10,
+              }}
+            >
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--w-emerald-dark)' }}>
+                UPI ID
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: 18, color: 'var(--w-ink)', letterSpacing: '0.01em' }}>
+                  {UPI_ID}
+                </strong>
+                <button type="button" className="wa-btn wa-btn-secondary wa-btn-sm" onClick={copyUpiId}>
+                  <IconCopy size={13} /> Copy
+                </button>
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--w-emerald-dark)' }}>
+                Amount to enter: <strong>₹{Number(plan.price_inr || 0).toLocaleString('en-IN')}</strong>
+              </div>
+              <a href={upiHref} className="wa-btn wa-btn-primary wa-btn-full">
+                Pay with UPI app <IconExternal size={14} />
+              </a>
+            </div>
+
+            {/* Steps */}
             <div
               style={{
                 background: 'var(--w-surface-alt)',
-                borderRadius: 20,
+                borderRadius: 22,
                 padding: '14px 18px',
                 fontSize: 13.5,
                 display: 'grid',
                 gap: 6,
               }}
             >
-              <div><strong>1.</strong> Scan the FamApp QR code and pay <strong>₹{selectedPlan.price_inr}</strong>.</div>
+              <div><strong>1.</strong> Scan the QR code or tap <strong>Pay with UPI app</strong> and enter <strong>₹{plan.price_inr}</strong>.</div>
               <div><strong>2.</strong> Take a clear screenshot of the completed transaction.</div>
               <div><strong>3.</strong> Send the screenshot via WhatsApp or Email below.</div>
-              <div><strong>4.</strong> Your plan is renewed within <strong>24 hours</strong>!</div>
+              <div><strong>4.</strong> Your plan will be renewed within <strong>24 hours</strong>.</div>
             </div>
 
+            {/* Send screenshot buttons */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <a
                 href={waHref}

@@ -3,7 +3,7 @@ import { ownerSupabase } from '../../lib/ownerSupabase'
 import { useWebApp } from '../WebAppContext'
 import { formatInr, isTrialExpired, parseBulkMenuText } from '../helpers'
 import { IconEdit, IconMenu, IconPlus, IconTrash } from '../icons'
-import { FlyingTabs } from '../components/Motion'
+import { FlyingTabs, PortalModal } from '../components/Motion'
 import { MenuScanModal } from './GeminiViews'
 
 export default function MenuView() {
@@ -300,11 +300,9 @@ export default function MenuView() {
         </div>
       )}
 
-      {itemModal && (
-        <div className="wa-modal-backdrop" onClick={() => setItemModal(null)}>
-          <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+      <PortalModal open={Boolean(itemModal)} onClose={() => setItemModal(null)}>
             <h2 style={{ fontSize: 18, marginBottom: 12 }}>
-              {itemModal.mode === 'edit' ? 'Edit menu item' : 'Add menu item'}
+              {itemModal?.mode === 'edit' ? 'Edit menu item' : 'Add menu item'}
             </h2>
             <form onSubmit={saveItem} style={{ display: 'grid', gap: 12 }}>
               <label className="wa-field">
@@ -349,13 +347,9 @@ export default function MenuView() {
                 <button type="submit" className="wa-btn wa-btn-primary" disabled={busy}>Save item</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
-      {catModal && (
-        <div className="wa-modal-backdrop" onClick={() => setCatModal(false)}>
-          <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+      <PortalModal open={catModal} onClose={() => setCatModal(false)}>
             <h2 style={{ fontSize: 18, marginBottom: 12 }}>Create category</h2>
             <form onSubmit={createCategory} style={{ display: 'grid', gap: 12 }}>
               <label className="wa-field">
@@ -367,13 +361,9 @@ export default function MenuView() {
                 <button type="submit" className="wa-btn wa-btn-primary" disabled={busy}>Create</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
-      {pasteModal && (
-        <div className="wa-modal-backdrop" onClick={() => setPasteModal(false)}>
-          <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+      <PortalModal open={pasteModal} onClose={() => setPasteModal(false)}>
             <h2 style={{ fontSize: 18, marginBottom: 6 }}>Paste menu list</h2>
             <p style={{ fontSize: 13, color: 'var(--w-ink-muted)', marginTop: 0 }}>
               Add category headings and one item per line like <code>Cappuccino - 180</code>.
@@ -392,9 +382,7 @@ export default function MenuView() {
                 <button type="submit" className="wa-btn wa-btn-primary" disabled={busy}>Import items</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
       <MenuScanModal
         open={scanModal}

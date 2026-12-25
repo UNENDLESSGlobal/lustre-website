@@ -11,7 +11,7 @@ import {
   normalizePhone,
 } from '../helpers'
 import { IconOrders, IconPlus, IconSearch } from '../icons'
-import { FlyingTabs } from '../components/Motion'
+import { FlyingTabs, PortalModal } from '../components/Motion'
 
 export default function OrdersView() {
   const { shop, orders, customers, refreshOrders, refreshCustomers, showToast } = useWebApp()
@@ -378,11 +378,9 @@ export default function OrdersView() {
       )}
 
       {/* Confirm Paid Modal */}
-      {confirmPaidOrder && (
-        <div className="wa-modal-backdrop" onClick={() => setConfirmPaidOrder(null)}>
-          <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+      <PortalModal open={Boolean(confirmPaidOrder)} onClose={() => setConfirmPaidOrder(null)}>
             <h2 style={{ fontSize: 18, marginBottom: 6 }}>
-              Confirm paid · {confirmPaidOrder.order_number}
+              Confirm paid · {confirmPaidOrder?.order_number}
             </h2>
             <p style={{ fontSize: 13.5, color: 'var(--w-ink-muted)', marginTop: 0 }}>
               Points are calculated and credited once on the final bill amount.
@@ -403,19 +401,15 @@ export default function OrdersView() {
                 <button type="button" className="wa-btn wa-btn-secondary" onClick={() => setConfirmPaidOrder(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="wa-btn wa-btn-primary" disabled={busyId === confirmPaidOrder.id}>
+                <button type="submit" className="wa-btn wa-btn-primary" disabled={busyId === confirmPaidOrder?.id}>
                   Confirm paid
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
       {/* Add Manual Purchase Modal */}
-      {addOpen && (
-        <div className="wa-modal-backdrop" onClick={() => setAddOpen(false)}>
-          <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+      <PortalModal open={addOpen} onClose={() => setAddOpen(false)}>
             <h2 style={{ fontSize: 18, marginBottom: 4 }}>Add purchase</h2>
             <p style={{ fontSize: 13, color: 'var(--w-ink-muted)', marginTop: 0 }}>
               Record a verbal or counter bill and credit points right away.
@@ -478,9 +472,7 @@ export default function OrdersView() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * Pill-shaped segmented tabs with a GPU-accelerated "flying" highlight capsule
@@ -116,5 +117,42 @@ export function AnchoredPopover({
         {children}
       </div>
     </div>
+  )
+}
+
+/**
+ * Viewport-centered modal rendered into #wa-modal-root (outside any transformed
+ * route container) so `position: fixed` always centers reliably over the viewport.
+ */
+export function PortalModal({ open = true, onClose, maxWidth = 520, style, children }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.()
+    }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open, onClose])
+
+  if (!open || typeof document === 'undefined') return null
+  const target = document.getElementById('wa-modal-root') || document.body
+  return createPortal(
+    <div className="wa-modal-backdrop" onClick={onClose}>
+      <div
+        className="wa-modal"
+        style={{ maxWidth, ...style }}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+      >
+        {children}
+      </div>
+    </div>,
+    target,
   )
 }

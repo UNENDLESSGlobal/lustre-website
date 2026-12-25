@@ -21,7 +21,7 @@ import {
   IconPrint,
   IconYoutube,
 } from '../icons'
-import { FlyingTabs } from '../components/Motion'
+import { FlyingTabs, PortalModal } from '../components/Motion'
 
 function SocialIcon({ platform }) {
   if (platform === 'instagram') return <IconInstagram />
@@ -472,9 +472,7 @@ export function TableQrView() {
           </div>
         )}
 
-        {addOpen && (
-          <div className="wa-modal-backdrop" onClick={() => setAddOpen(false)}>
-            <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+        <PortalModal open={addOpen} onClose={() => setAddOpen(false)}>
               <h2 style={{ fontSize: 18, marginBottom: 12 }}>Add table</h2>
               <form onSubmit={addTable} style={{ display: 'grid', gap: 12 }}>
                 <label className="wa-field">
@@ -486,13 +484,9 @@ export function TableQrView() {
                   <button type="submit" className="wa-btn wa-btn-primary" disabled={busy}>Add</button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+        </PortalModal>
 
-        {renameTarget && (
-          <div className="wa-modal-backdrop" onClick={() => setRenameTarget(null)}>
-            <div className="wa-modal" onClick={(e) => e.stopPropagation()}>
+        <PortalModal open={Boolean(renameTarget)} onClose={() => setRenameTarget(null)}>
               <h2 style={{ fontSize: 18, marginBottom: 6 }}>Rename table</h2>
               <p style={{ fontSize: 13, color: 'var(--w-ink-muted)', marginTop: 0 }}>
                 The printed QR code keeps working and updates the table name on new orders and WhatsApp messages.
@@ -507,40 +501,42 @@ export function TableQrView() {
                   <button type="submit" className="wa-btn wa-btn-primary" disabled={busy}>Save</button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+        </PortalModal>
 
-        {previewTable && (
-          <div className="wa-modal-backdrop" onClick={() => setPreviewTable(null)}>
-            <div className="wa-modal" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }} onClick={(e) => e.stopPropagation()}>
-              <QrCardPreview
-                shopName={shop?.name || 'My Shop'}
-                badge={previewTable.label}
-                headline="Scan to view menu & order"
-                url={`${PUBLIC_BASE_URL}/${handle}/t/${previewTable.token}`}
-                qrDataUrl={qrMap[previewTable.id]}
-                socialHandles={socialHandles}
-              />
-              <div style={{ display: 'flex', gap: 8, width: '100%' }}>
-                <button
-                  type="button"
-                  className="wa-btn wa-btn-tonal"
-                  style={{ flex: 1 }}
-                  onClick={() => {
-                    navigator.clipboard?.writeText(`${PUBLIC_BASE_URL}/${handle}/t/${previewTable.token}`)
-                    showToast('Table link copied!', 'success')
-                  }}
-                >
-                  <IconCopy /> Copy link
-                </button>
-                <button type="button" className="wa-btn wa-btn-secondary" style={{ flex: 1 }} onClick={() => setPreviewTable(null)}>
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <PortalModal
+          open={Boolean(previewTable)}
+          onClose={() => setPreviewTable(null)}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}
+        >
+              {previewTable && (
+                <>
+                  <QrCardPreview
+                    shopName={shop?.name || 'My Shop'}
+                    badge={previewTable.label}
+                    headline="Scan to view menu & order"
+                    url={`${PUBLIC_BASE_URL}/${handle}/t/${previewTable.token}`}
+                    qrDataUrl={qrMap[previewTable.id]}
+                    socialHandles={socialHandles}
+                  />
+                  <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+                    <button
+                      type="button"
+                      className="wa-btn wa-btn-tonal"
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`${PUBLIC_BASE_URL}/${handle}/t/${previewTable.token}`)
+                        showToast('Table link copied!', 'success')
+                      }}
+                    >
+                      <IconCopy /> Copy link
+                    </button>
+                    <button type="button" className="wa-btn wa-btn-secondary" style={{ flex: 1 }} onClick={() => setPreviewTable(null)}>
+                      Close
+                    </button>
+                  </div>
+                </>
+              )}
+        </PortalModal>
       </div>
 
       {/* A4 multi-page Table Tent print layout */}
