@@ -529,7 +529,6 @@ export function renderShopBodyV2(opts: {
       ${waLink ? `<a class="btn btn-wa" href="${escapeHtml(waLink)}" rel="noopener noreferrer">${escapeHtml(defaultCta)}</a>` : ''}
       ${!isRepair && showPhone ? `<a class="btn btn-outline" href="tel:${escapeHtml(opts.shop.phone)}">${escapeHtml(m.callShop)}</a>` : ''}
       ${ctaAnchorForType ? `<a class="btn btn-secondary" href="${ctaAnchorForType}">${tpl === 'gym' ? 'Start Free Trial' : tpl === 'tuition' ? 'Book Demo Class' : tpl === 'salon' ? 'Book Service' : 'Request Quote'}</a>` : itemsPageUrl ? `<a class="btn btn-secondary" href="${escapeHtml(itemsPageUrl)}?lang=${escapeHtml(opts.lang)}">${escapeHtml(tplSpec.itemsLabel[opts.lang])}</a>` : ''}
-      ${isFood ? `<a class="btn btn-outline" href="${escapeHtml(`/${encodeURIComponent(handle)}/menu?t=1&lang=${encodeURIComponent(opts.lang)}`)}">Table QR Order</a>` : ''}
     </div>`;
 
     const statsStrip =

@@ -6,7 +6,7 @@ import '../styles/landing.css'
 
 export default function LegalPage({ doc = 'privacy' }) {
   const isPrivacy = doc === 'privacy'
-  const title = isPrivacy ? 'Privacy Policy' : 'Terms and Conditions'
+  const title = isPrivacy ? 'Privacy notice' : 'Terms of use'
 
   return (
     <div className="lustre-landing-shell">
@@ -43,42 +43,24 @@ export default function LegalPage({ doc = 'privacy' }) {
 
             {isPrivacy ? (
               <div>
-                <h2>1. Information Lustre Collects</h2>
+                <h2>1. What Lustre collects</h2>
                 <p>
-                  Lustre collects account credentials for business owners (email address, full
-                  name, and profile avatar when using Continue with Google), storefront configuration
-                  and shop content (shop name, unique <code>@username</code>, business category,
-                  phone/WhatsApp number, street address, opening hours, compliance licence fields
-                  where applicable, and menu/service/product items), customer-submitted website
-                  enquiries and moderated reviews, and loyalty participation records collected by a
-                  shop (customer name, mobile number, optional birthday day and month, visit/stamp/point/wallet
-                  ledger entries, and consent logs).
+                  Lustre stores owner account details (name, email, avatar if using Continue with
+                  Google), shop details (name, phone, WhatsApp number, address, services), and
+                  customer loyalty records (name, mobile number in +91 format, optional birthday
+                  day/month, visits, points, and consent records). Contact:{' '}
+                  <a href={`mailto:${LUSTRE_CONTACT_EMAIL}`} style={{ color: '#fff' }}>
+                    {LUSTRE_CONTACT_EMAIL}
+                  </a>
+                  .
                 </p>
 
-                <h2>2. Google Sign-In &amp; Restricted Google Drive (<code>drive.file</code>) Storage</h2>
+                <h2>2. Google Sign-In &amp; Google Drive</h2>
                 <p>
-                  When signing in with Google, Lustre requests basic identity scopes (
-                  <code>openid</code>, <code>email</code>, <code>profile</code>) solely to verify
-                  your identity via Supabase Authentication. When you optionally connect Google
-                  Drive, Lustre requests only the non-sensitive{' '}
-                  <code>https://www.googleapis.com/auth/drive.file</code> scope to create a
-                  dedicated <code>Lustre - &lt;Shop name&gt;</code> folder and upload images,
-                  videos, or PDFs you explicitly select.
-                </p>
-                <p>
-                  Lustre can access <strong>only</strong> the files it creates inside your Google
-                  Drive and cannot read, list, or modify any other files in your Drive. Google
-                  OAuth access and refresh tokens remain strictly on your Android device and are
-                  never stored on Lustre servers or in our database. Files only become viewable via
-                  anyone-with-link access when you toggle on <em>Show on website</em> or{' '}
-                  <em>Allow download</em>, and public websites render them through Cloudflare cached
-                  proxy URLs (<code>/media/&lt;id&gt;</code>) without exposing Google tokens.
-                </p>
-
-                <h2>3. Google API Services User Data Policy</h2>
-                <p>
-                  Lustre&apos;s use and transfer to any other app of information received from Google
-                  APIs adheres to the{' '}
+                  When connecting Google Drive, Lustre requests only the drive.file scope so it can
+                  access only the &quot;Lustre - &lt;Shop name&gt;&quot; folder and files it
+                  creates. No Google OAuth tokens are stored on our servers. Lustre&apos;s use of
+                  Google APIs adheres to the{' '}
                   <a
                     href="https://developers.google.com/terms/api-data-user-policy"
                     target="_blank"
@@ -90,74 +72,33 @@ export default function LegalPage({ doc = 'privacy' }) {
                   , including the Limited Use requirements.
                 </p>
 
-                <h2>4. Infrastructure, Security &amp; WhatsApp Links</h2>
+                <h2>3. Data rights, disconnect &amp; deletion</h2>
                 <p>
-                  Shop databases and row-level access controls are hosted on Supabase (Postgres with
-                  per-shop Row-Level Security policies), and public shop websites and media proxy
-                  routes are delivered through Cloudflare Pages. Order, booking, and enquiry actions
-                  that open WhatsApp generate pre-filled <code>wa.me</code> links directly on the
-                  user&apos;s device and only send marketing reminders when customer consent is
-                  recorded.
-                </p>
-
-                <h2>5. Disconnecting Drive &amp; Deleting Your Account</h2>
-                <p>
-                  You can revoke Google Drive access anytime inside the Android app under{' '}
-                  <strong>Settings → Storage &amp; Media Library</strong> or from your Google
-                  Account permissions page. You can permanently delete your Lustre owner account,
-                  shops, websites, loyalty records, and enquiries anytime via{' '}
-                  <strong>Settings → Delete my account and data</strong>, or by emailing{' '}
-                  <a href={`mailto:${LUSTRE_CONTACT_EMAIL}`} style={{ color: '#fff' }}>
-                    {LUSTRE_CONTACT_EMAIL}
-                  </a>
-                  .
+                  You can disconnect Google Drive anytime in Settings -&gt; Storage &amp; Media
+                  Library, and permanently delete your account, shop, and customer data in Settings
+                  -&gt; Delete my account and data.
                 </p>
               </div>
             ) : (
               <div>
-                <h2>1. Scope of the Lustre Platform</h2>
+                <h2>1. Service scope</h2>
                 <p>
-                  Lustre provides an Android business management application and hosted public
-                  storefront platform (<code>connectlustre.pages.dev</code>) enabling restaurants and
-                  cafés to publish mobile websites, table QR menus, WhatsApp ordering, and loyalty
-                  points programs.
+                  Lustre provides loyalty points tracking, WhatsApp link helpers, and a free public
+                  shop website. Lustre does not provide GST invoicing, payments, inventory, or
+                  accounting.
                 </p>
 
-                <h2>2. Shop Owner Responsibilities &amp; Industry Compliance</h2>
+                <h2>2. Shop owner responsibilities</h2>
                 <p>
-                  Shop owners are solely responsible for the accuracy, legality, pricing (INR), tax
-                  numbers, and representations published on their storefront. Pharmacies and regulated
-                  merchants must accurately maintain licence and registered-pharmacist disclosures and
-                  must not collect medical prescriptions or sensitive health diagnoses through
-                  public forms. Coaching and tuition centres must obtain verified parental consent
-                  before publishing photos or identifiable details of minors.
+                  Shop owners are responsible for accurate shop information, obtaining customer
+                  consent before sending promotional messages, and keeping their Counter Mode PIN
+                  private.
                 </p>
 
-                <h2>3. Usernames &amp; Permanent Redirect Aliases</h2>
+                <h2>3. Availability</h2>
                 <p>
-                  Shop owners may claim an available <code>@username</code> subject to reserved-word
-                  protections and non-impersonation rules. When you change your username, Lustre
-                  retains the previous handle as a redirect alias so printed QR codes and table
-                  links continue resolving to your active shop.
-                </p>
-
-                <h2>4. Connected Google Drive Media &amp; Content Rights</h2>
-                <p>
-                  Photos, videos, and downloadable files stored in your connected Google Drive remain
-                  under your ownership and Google account quota. By turning on{' '}
-                  <em>Show on website</em> or <em>Allow download</em>, you confirm that you own or
-                  hold full distribution rights for that media.
-                </p>
-
-                <h2>5. Account Termination &amp; Contact</h2>
-                <p>
-                  You may stop using Lustre at any time and permanently remove your account and shop
-                  data via <strong>Settings → Delete my account and data</strong> inside the app.
-                  For questions or support regarding these Terms, contact{' '}
-                  <a href={`mailto:${LUSTRE_CONTACT_EMAIL}`} style={{ color: '#fff' }}>
-                    {LUSTRE_CONTACT_EMAIL}
-                  </a>
-                  .
+                  Public websites and digital loyalty cards run on a best-effort basis. Please
+                  review this template with legal counsel before commercial launch.
                 </p>
               </div>
             )}
