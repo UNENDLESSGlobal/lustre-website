@@ -606,39 +606,112 @@ export function renderLegalPage(opts: {
   doc: 'privacy' | 'terms';
   lang: LangCode;
 }): string {
-  const title = opts.doc === 'privacy' ? 'Privacy Policy' : 'Terms and Conditions';
+  const isPrivacy = opts.doc === 'privacy';
+  const title = isPrivacy ? 'Privacy Policy' : 'Terms and Conditions';
+  const contactEmail = 'connectlustre@gmail.com';
+  const contactWa = '+91 98315 41520';
+  const contactWaUrl = 'https://wa.me/919831541520';
+  const navSwitch = `<div class="row" style="margin-bottom:14px;gap:12px;flex-wrap:wrap">
+    <a href="/">&larr; Back to Lustre</a>
+    <span style="display:flex;gap:14px;font-size:14px">
+      <a href="/privacy"${isPrivacy ? ' style="font-weight:700;text-decoration:underline"' : ''}>Privacy Policy</a>
+      <a href="/terms"${!isPrivacy ? ' style="font-weight:700;text-decoration:underline"' : ''}>Terms &amp; Conditions</a>
+    </span>
+  </div>`;
+
   return pageShell({
     title: `${title} — Lustre`,
     lang: opts.lang,
-    body: opts.doc === 'privacy'
-      ? `<div class="card">
+    body: isPrivacy
+      ? `${navSwitch}<div class="card">
           <h1>Privacy Policy</h1>
-          <p class="caption">Last updated: December 2026 &middot; Contact: <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a></p>
-          <h2>1. Information Lustre Collects</h2>
-          <p>Lustre collects account credentials for business owners (email address, full name, and profile avatar when using Continue with Google), storefront configuration and shop content (shop name, unique <code>@username</code>, business category, phone/WhatsApp number, address, opening hours, compliance licence fields where applicable, and menu/service/product items), customer-submitted website enquiries and moderated reviews, and customer loyalty participation records submitted at a shop (name, 10-digit mobile number, optional birthday day and month, visit/stamp/point/wallet ledger, and consent records).</p>
-          <h2>2. Google Sign-In &amp; Restricted Google Drive (<code>drive.file</code>)</h2>
-          <p>When you choose Continue with Google, Lustre requests basic profile information (<code>openid</code>, <code>email</code>, <code>profile</code>) to create and authenticate your account. If you connect Google Drive, Lustre requests only the restricted <code>https://www.googleapis.com/auth/drive.file</code> scope so the app can create a dedicated <code>Lustre - &lt;Shop name&gt;</code> folder and upload photos, videos, or PDFs you choose.</p>
-          <p>Lustre can access <strong>only</strong> the files it creates inside your Google Drive and cannot read or modify your other Drive files. Lustre never stores Google OAuth access or refresh tokens on our servers. Drive files become viewable via anyone-with-link access only when you explicitly turn on <em>Show on website</em> or <em>Allow download</em>, and public pages render them through <code>/media/&lt;id&gt;</code> without exposing Google tokens.</p>
-          <h2>3. Google API Services User Data Policy</h2>
-          <p>Lustre&apos;s use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-data-user-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-          <h2>4. Infrastructure, Security &amp; WhatsApp Links</h2>
-          <p>Shop data is protected using Supabase Postgres Row-Level Security and delivered globally over Cloudflare Pages. Pre-filled <code>wa.me</code> WhatsApp links open directly on the visitor&apos;s device.</p>
-          <h2>5. Disconnecting Drive &amp; Deleting Your Data</h2>
-          <p>You can disconnect Google Drive anytime in the Lustre app under <strong>Settings &rarr; Storage &amp; Media Library</strong> (or from your Google Account permissions page). You can permanently delete your Lustre account, shop, and stored data anytime under <strong>Settings &rarr; Delete my account and data</strong>, or by emailing <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a>.</p>
+          <p class="caption">Effective &amp; last updated: 26 December 2026 &middot; Platform: <code>connectlustre.pages.dev</code> &amp; <code>dev.uselustre.lustre</code> &middot; Contact: <a href="mailto:${contactEmail}">${contactEmail}</a> &middot; WhatsApp: <a href="${contactWaUrl}" rel="noopener noreferrer">${contactWa}</a></p>
+
+          <h2>1. Scope &amp; Who We Are</h2>
+          <p>This Privacy Policy explains how <strong>Lustre</strong> collects, uses, stores, shares, and protects personal data across <code>connectlustre.pages.dev</code>, public shop websites, QR menus, digital loyalty cards, and the Lustre Android app (<code>dev.uselustre.lustre</code>). It aligns with India&apos;s DPDP Act, 2023 &amp; DPDP Rules, 2025, the IT Act, 2000 &amp; applicable rules, and—where residents of those regions access Lustre—the EU/UK GDPR and California CCPA/CPRA.</p>
+
+          <h2>2. Our Legal Role (Data Fiduciary vs. Data Processor)</h2>
+          <p>For <strong>shop owner accounts</strong>, subscriptions, security logs, and direct support messages, Lustre is a <strong>Data Fiduciary / Controller / Business</strong>. For <strong>end-customer records</strong> collected on behalf of a shop (loyalty points, orders, enquiries, reviews, optional birthdays, opt-ins, blocklists), <strong>that Shop Owner is the Data Fiduciary / Controller</strong> and Lustre acts solely as a <strong>Data Processor / Service Provider</strong> on the Shop Owner&apos;s instructions. Lustre does <strong>not</strong> sell, rent, or independently market to a shop&apos;s customers.</p>
+
+          <h2>3. Data We Collect &amp; Purposes</h2>
+          <p>We process: (a) <strong>Owner account data</strong> (email, display name, avatar via Google Sign-In, plan validity); (b) <strong>Shop &amp; storefront content</strong> (business name, <code>@username</code>, category, phone/WhatsApp, address, hours, compliance/licence disclosures, menus, tables, media metadata); (c) <strong>End-customer records for shops</strong> (name, mobile number, optional birthday day/month—disabled for Tuition businesses—visit/point/stamp/wallet ledger, orders, enquiries, moderated reviews, consent/opt-out &amp; blocklist flags); (d) <strong>Security &amp; device telemetry</strong> (IP for rate limiting, user-agent, health/error logs, AI quota counts, local Android offline storage, optional on-device camera for QR scanning/menu capture). We do <strong>not</strong> collect or store card numbers, CVV, bank credentials, or UPI PINs.</p>
+          <p>Lawful bases include contract performance, user/customer consent (DPDP &sect;6 / GDPR Art. 6(1)(a),(b)), legitimate interests for security and abuse prevention, and legal compliance. We do <strong>not</strong> sell personal data, run ad networks, or conduct automated profiling producing legal effects.</p>
+
+          <h2>4. Cookies, Local Storage &amp; QR Auto-Login</h2>
+          <p>Digital loyalty cards use an essential <code>HttpOnly; Secure; SameSite=Lax</code> session cookie (<code>lustre_card_&lt;shopId&gt;</code>) and browser <code>localStorage</code> preferences/references so returning customers scanning a shop QR code return straight to their card. Optional Cloudflare Turnstile tokens prevent automated abuse. Lustre uses no advertising cookies.</p>
+
+          <h2>5. Google Sign-In &amp; Restricted Google Drive (<code>drive.file</code>)</h2>
+          <p>Continue with Google requests only basic identity scopes (<code>openid</code>, <code>email</code>, <code>profile</code>). When connecting Google Drive for optional backups, Lustre requests only the restricted <code>https://www.googleapis.com/auth/drive.file</code> scope to manage a dedicated <code>Lustre - &lt;Shop name&gt;</code> folder. Lustre cannot browse or modify your other Drive files and <strong>never stores Google OAuth access or refresh tokens on our servers</strong>. Public media is served through sandboxed <code>/media/&lt;id&gt;</code> links only when enabled. Disconnect anytime in <strong>Storage &amp; Media Library</strong> or revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</p>
+          <p><strong>Google API Limited Use Disclosure:</strong> Lustre&apos;s use and transfer to any other app of information received from Google APIs adheres strictly to the <a href="https://developers.google.com/terms/api-data-user-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the <strong>Limited Use</strong> requirements. Google data and Drive files are never sold, used for ads, read by humans except with explicit consent or for security/law, or used to train generalized AI/ML models.</p>
+
+          <h2>6. AI Features (Menu Scanner &amp; Business Insights Chatbot)</h2>
+          <p>The business-insights chatbot receives only compact, <strong>aggregated, zero-PII JSON summaries</strong> (no customer names, phone numbers, addresses, or birthdays). Menu photo scans are routed transiently through Lustre&apos;s backend for OCR extraction and are not permanently stored on Lustre servers.</p>
+          <p>Requests may route through backend-only AI inference providers (Cloudflare Workers AI, Google Gemini, Groq, OpenRouter, Mistral, SambaNova, Cohere, and NVIDIA endpoints, as enabled). Cloudflare Workers AI applies zero data retention for standard inference and does not train on customer content; however, <strong>some free or developer-tier third-party AI endpoints may temporarily log inputs for abuse monitoring (up to 30 days) or, outside the EEA/UK/Switzerland, use inputs/outputs to improve models</strong>. <strong>Do NOT upload human faces, customer PII, IDs, payment details, medical records, or confidential documents to AI features.</strong></p>
+
+          <h2>7. Subprocessors &amp; Cross-Border Transfers</h2>
+          <p>Key subprocessors: <a href="https://supabase.com/privacy" rel="noopener noreferrer">Supabase</a> (Auth, Postgres RLS, Tokyo <code>ap-northeast-1</code>, <a href="https://supabase.com/legal/dpa" rel="noopener noreferrer">DPA</a>); Cloudflare (Pages, Functions, <code>lustre-cron</code> Worker, CDN, Turnstile, Workers AI); Google (OAuth, Drive <code>drive.file</code>, Fonts); backend AI inference pool; and WhatsApp / Meta (<code>wa.me</code> links opened directly on the user&apos;s device as an independent third party). Transfers comply with DPDP Act &sect;16 (no transfers to restricted notified jurisdictions) and rely on vendor DPAs/SCCs where GDPR/UK GDPR applies.</p>
+
+          <h2>8. Children &amp; Minors</h2>
+          <p>Lustre accounts are for operators aged <strong>18+</strong>. We do not knowingly collect data directly from children under 13 (COPPA) or under 18 without verifiable parental/guardian consent (DPDP Act &sect;9). <code>Tuition</code> profiles have birthday collection disabled in software. Shop Owners must obtain verifiable parental consent before storing minor data or publishing photos of minors.</p>
+
+          <h2>9. Data Retention &amp; Automated Deletion</h2>
+          <p>Active account/shop data is kept while the account stays open. Prior <code>@username</code> redirect aliases expire after <strong>90 days</strong>. AI response caches expire after <strong>15 minutes</strong> (insights) or <strong>24 hours</strong> (setup Q&amp;A). AI usage logs are auto-purged after <strong>30 days</strong> and rate-limit records after <strong>3 days</strong> by daily <code>lustre-cron</code> housekeeping. Deleted accounts are removed immediately from live tables; encrypted vendor backups cycle out within standard windows (typically 30–90 days).</p>
+
+          <h2>10. Security &amp; Breach Notification</h2>
+          <p>We apply TLS in transit, Supabase Postgres RLS tenant isolation, server-only secrets, atomic rate/quota limits, strict upload validation, sandboxed <code>/media/[id]</code> headers, and <code>HttpOnly</code> cookies. Confirmed personal data breaches will be investigated promptly and notified without undue delay in accordance with applicable statutory timelines (including CERT-In 6-hour incident reporting where triggered, DPDP Act &sect;8(6) / Rule 7 72-hour reporting upon commencement, and GDPR Art. 33 where applicable).</p>
+
+          <h2>11. Your Rights &amp; Self-Serve Controls</h2>
+          <p>Shop Owners can <strong>export all data (JSON)</strong>, submit a <strong>deletion request</strong>, or <strong>permanently delete their account</strong> (typing <code>DELETE</code>) anytime in <strong>Settings / More &rarr; Privacy &amp; data</strong>, and disconnect Google Drive under <strong>Storage &amp; Media Library</strong>. Customers may opt out of WhatsApp offers or request deletion directly from their loyalty card (<code>/c/&lt;token&gt;</code>), from the Shop, or via email. You also retain applicable rights to access, correction, consent withdrawal, DPDP &sect;14 nomination, non-discrimination (no sale/sharing of personal information), and to complain to the Data Protection Board of India, EU/UK supervisory authorities, or California CPPA/AG.</p>
+
+          <h2>12. Grievance Officer &amp; Changes</h2>
+          <p>Grievance Desk: <a href="mailto:${contactEmail}">${contactEmail}</a> &middot; WhatsApp: <a href="${contactWaUrl}" rel="noopener noreferrer">${contactWa}</a>. Timelines: acknowledged within <strong>24 hours</strong> (24-hour removal review for IT Rules Rule 3(2)(b) intimate/impersonation claims); resolved within <strong>15 days</strong> (IT Rules, 2021) or <strong>30 days</strong> (consumer/data requests). Material policy updates will be posted with a revised date and notified where required by law.</p>
         </div>`
-      : `<div class="card">
+      : `${navSwitch}<div class="card">
           <h1>Terms and Conditions</h1>
-          <p class="caption">Last updated: December 2026 &middot; Contact: <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a></p>
-          <h2>1. Scope of the Lustre Platform</h2>
-          <p>Lustre provides the Lustre Android app and public shop websites (<code>connectlustre.pages.dev</code>) for digital menus, QR stands, customer enquiries, reviews, and loyalty rewards.</p>
-          <h2>2. Shop Owner Responsibilities &amp; Compliance</h2>
-          <p>Each shop owner is responsible for the accuracy of their shop details, pricing (INR), compliance disclosures (such as pharmacy licence/pharmacist details), and obtaining parental consent before publishing photos of minors.</p>
-          <h2>3. Usernames &amp; 90-Day Redirect Aliases</h2>
-          <p>Claimed <code>@username</code> handles are subject to reserved-word protections. When changed, Lustre preserves the prior username as a 90-day 301 redirect alias so printed QR codes continue working.</p>
-          <h2>4. Connected Google Drive Media</h2>
-          <p>Files uploaded to Google Drive remain owned by you in your Google account. You confirm you hold rights to any photos, videos, or documents you mark public on your shop website.</p>
-          <h2>5. Termination &amp; Contact</h2>
-          <p>You may stop using Lustre and permanently delete your account and shop data anytime via <strong>Settings &rarr; Delete my account and data</strong>. Questions can be sent to <a href="mailto:unendless.global@gmail.com">unendless.global@gmail.com</a>.</p>
+          <p class="caption">Effective &amp; last updated: 26 December 2026 &middot; Platform: <code>connectlustre.pages.dev</code> &amp; <code>dev.uselustre.lustre</code> &middot; Contact: <a href="mailto:${contactEmail}">${contactEmail}</a> &middot; WhatsApp: <a href="${contactWaUrl}" rel="noopener noreferrer">${contactWa}</a></p>
+
+          <h2>1. Acceptance &amp; Eligibility</h2>
+          <p>These Terms govern your use of Lustre (<code>connectlustre.pages.dev</code>, public shop websites, QR menus, loyalty cards, and Android app <code>dev.uselustre.lustre</code>). By accessing or using Lustre you agree to these Terms and our <a href="/privacy">Privacy Policy</a>. You must be at least <strong>18 years old</strong> (or legal majority) and authorised to bind any business you register.</p>
+
+          <h2>2. Service Scope &amp; Explicit Exclusions</h2>
+          <p>Lustre is a SaaS platform and technology intermediary (IT Act, 2000 &sect;79) providing digital menus, QR codes, loyalty tracking, enquiries, reviews, optional Google Drive backups, AI helpers, and WhatsApp link helpers. Lustre is <strong>NOT</strong>: a restaurant, food operator, pharmacy, clinic, school, or seller of goods/services; responsible for food safety, allergens, FSSAI/drug licences, or pricing; a Payment Aggregator, bank, wallet, or escrow service; a GST invoicing, accounting, tax, or legal advisor; or a telecom/bulk-messaging provider. All consumer contracts for food, products, services, and in-store offers are strictly between the <strong>Shop Owner and End Customer</strong>.</p>
+
+          <h2>3. Accounts, Limits &amp; <code>@username</code> Handles</h2>
+          <p>Keep login credentials and your Counter Mode PIN confidential. Standard/free accounts are capped at <strong>3 shops per owner</strong>. Claimed <code>@username</code> handles are subject to reserved-word and trademark/anti-impersonation protections. Validly changed handles remain active as a <strong>90-day 301 redirect alias</strong> so printed QR codes continue working.</p>
+
+          <h2>4. Shop Owner Responsibilities &amp; WhatsApp Anti-Spam</h2>
+          <p>Shop Owners are solely responsible for accurate shop info, INR pricing, allergens, tax/FSSAI/pharmacy licences, honouring loyalty rewards, lawful review moderation, acting as Data Fiduciary/Controller for customer data (including verifiable parental consent for minors), and obtaining <strong>prior, explicit, documented WhatsApp opt-in</strong> naming their business before opening <code>wa.me</code> links to message customers. Spam, purchased lists, or ignoring STOP/blocklists violate Meta&apos;s WhatsApp Business Policy, DPDP Act, and telecom rules (including TRAI/DLT for any fallback SMS/voice) and are strictly prohibited.</p>
+
+          <h2>5. AI Features Disclaimer</h2>
+          <p>AI business insights, charts, and Menu Photo Scanner (OCR) outputs are probabilistic and may contain errors, omissions, or wrong prices. <strong>Always manually verify scanned menu items and prices before publishing</strong> and never rely on AI outputs as legal, tax, medical, or guaranteed financial advice. Do not submit personal data, faces, IDs, or payment details to AI tools. Daily fair-use caps apply; prompt injection or quota abuse may result in suspension.</p>
+
+          <h2>6. Plans, Manual UPI Renewal &amp; Refunds</h2>
+          <p>Free trial (30 days full access, up to 3 shops) and optional paid plans (Monthly &#8377;499 / 30 days; Yearly &#8377;4,999 / 365 days) are offered on the <strong>website only</strong>; the Android app displays only plan validity with no in-app payments. Website renewals use direct UPI intent links with <strong>no auto-debit</strong> and manual activation within <strong>24 hours</strong> of receiving your payment screenshot. Expired plans pause public websites/QR ordering read-only while keeping owner data exportable/deletable. Completed digital plan fees are <strong>generally non-refundable once activated</strong>, except for duplicate/overpayments, failed activation, or non-waivable statutory consumer refund/cooling-off rights.</p>
+
+          <h2>7. Content, Google Drive &amp; Acceptable Use</h2>
+          <p>You retain ownership of your Shop Content and Google Drive files and grant Lustre a limited licence to host, cache, format, and display published content while operating the Services. You warrant you hold all IP and publicity rights. Prohibited uses include illegal goods, drugs, weapons, fraud, hate speech, defamation, obscenity, CSAM, IP infringement, malware, scraping, XSS/SQLi, and bypassing quotas. Report unlawful/infringing content to <a href="mailto:${contactEmail}">${contactEmail}</a> for IT Act &sect;79 / IT Rules 2021 notice-and-takedown review (24-hour review for Rule 3(2)(b) claims).</p>
+
+          <h2>8. Intellectual Property &amp; Third-Party Services</h2>
+          <p>Lustre retains ownership of its software, brand, logo, UI, and QR templates. Lustre integrates independent third parties (Supabase, Cloudflare, Google, AI inference providers, WhatsApp, UPI apps) whose outages or policy changes are outside Lustre&apos;s control.</p>
+
+          <h2>9. Disclaimer of Warranties</h2>
+          <p>To the maximum extent permitted by applicable law, the Services are provided <strong>&quot;as is&quot; and &quot;as available&quot;</strong> without implied warranties of uninterrupted uptime, zero errors, revenue outcomes, or AI accuracy, without excluding non-waivable statutory rights.</p>
+
+          <h2>10. Limitation of Liability &amp; Indemnification</h2>
+          <p>To the maximum extent permitted by law, Lustre excludes indirect, incidental, special, consequential, and punitive damages (including lost profits or shop-customer disputes). Lustre&apos;s aggregate liability in any 12-month period is capped at the <strong>total fees actually paid by you to Lustre in the preceding 12 months</strong> (or <strong>&#8377;1,000 INR</strong> on a free tier). <strong>Mandatory Carve-Out:</strong> Nothing limits liability for death/personal injury caused by negligence, fraud, wilful misconduct, or any statutory liability that cannot lawfully be excluded (e.g., India Consumer Protection Act, 2019, Contract Act, 1872, UK Consumer Rights Act 2015, EU Directive 93/13/EEC).</p>
+          <p>Shop Owners indemnify Lustre from third-party claims, fines, and reasonable legal fees arising from their Shop Content, food/product safety, missing licences, unconsented WhatsApp messaging, unlawful personal/minor data processing, IP infringement, or breach of these Terms (excluding claims caused directly by Lustre&apos;s wilful misconduct or gross negligence).</p>
+
+          <h2>11. Suspension, Termination &amp; Force Majeure</h2>
+          <p>You may stop using Lustre and permanently delete your account anytime in <strong>Settings / More &rarr; Privacy &amp; data</strong>. Please periodically download a copy of your data via <strong>Export all my data (JSON)</strong>, as Lustre is not an archival backup vault. Lustre may suspend/terminate for material breach, spam, fraud, security/legal risk, or non-payment. Neither party is liable for delays caused by force majeure events beyond reasonable control.</p>
+
+          <h2>12. Data Processing Terms (DPDP &sect;8(2) &amp; GDPR Art. 28)</h2>
+          <p>For End-Customer personal data submitted through a Shop, this section forms a binding processor contract between the Shop Owner (Data Fiduciary / Controller) and Lustre (Data Processor / Service Provider). Lustre processes customer data solely on your documented instructions to deliver and secure the Services under confidentiality, never sells or independently markets to your customers, applies reasonable safeguards and engages the subprocessors disclosed in our <a href="/privacy">Privacy Policy</a>, supports self-serve access/export/erasure, notifies you without undue delay of confirmed breaches affecting your shop, and deletes/returns live data upon termination (subject to legal retention and rolling encrypted backups).</p>
+
+          <h2>13. Governing Law, Disputes &amp; Consumer Rights</h2>
+          <p>These Terms are governed by the <strong>laws of India</strong>. Please contact <a href="mailto:${contactEmail}">${contactEmail}</a> first for 30-day good-faith informal resolution (without limiting statutory limitation periods under Contract Act &sect;28). Business disputes are subject to the exclusive jurisdiction of competent courts in <strong>Kolkata, West Bengal, India</strong> (parties may also mutually agree in writing to arbitration seated in Kolkata under the Arbitration and Conciliation Act, 1996). <strong>Nothing deprives an individual consumer of statutory rights to approach a Consumer Disputes Redressal Commission, the Data Protection Board of India, or any mandatory local forum.</strong></p>
+
+          <h2>14. General &amp; Grievance Officer</h2>
+          <p>If any clause is held invalid, the rest remain enforceable. Delay in enforcement is not a waiver. These Terms and the <a href="/privacy">Privacy Policy</a> form the entire agreement; the English version governs. Material updates will be notified before taking effect where required by law. Grievance Desk: <a href="mailto:${contactEmail}">${contactEmail}</a> &middot; WhatsApp: <a href="${contactWaUrl}" rel="noopener noreferrer">${contactWa}</a> (24-hour acknowledgment; 15-day IT Rules / 30-day consumer resolution).</p>
         </div>`,
   });
 }
@@ -648,6 +721,8 @@ export function renderShopPrivacyPage(opts: {
   lang: LangCode;
 }): string {
   const m = getMessages(opts.lang);
+  const spec = getBusinessType(opts.shop.business_type ?? opts.shop.category);
+  const isTuition = spec.id === 'tuition';
   return pageShell({
     title: `${opts.shop.name} — ${m.privacyLink}`,
     lang: opts.lang,
@@ -658,9 +733,10 @@ export function renderShopPrivacyPage(opts: {
       <div class="warn">${escapeHtml(m.templateLawyerNotice)}</div>
       <div class="card">
         <h1>${escapeHtml(opts.shop.name)} — ${escapeHtml(m.privacyLink)}</h1>
-        <p>${escapeHtml(opts.shop.name)} uses Lustre to manage customer loyalty points.</p>
-        <p>We save your name, mobile number, and optional birthday day/month only to track points and rewards. WhatsApp offer messages are sent only if you opt in.</p>
-        <p>You can opt out or request data deletion anytime from your digital loyalty card or by contacting ${escapeHtml(opts.shop.phone || opts.shop.whatsapp_number || opts.shop.name)}.</p>
+        <p><strong>${escapeHtml(opts.shop.name)}</strong> is the Data Fiduciary / Controller for customer information collected through this storefront and uses <strong>Lustre</strong> (<code>connectlustre.pages.dev</code>) solely as its Data Processor / software provider to manage menus, orders, enquiries, reviews, and loyalty points.</p>
+        <p>We save your name, mobile number${isTuition ? '' : ', and optional birthday day/month'} only to track points, orders, enquiries, and rewards. Promotional WhatsApp messages are sent only if you explicitly opt in.</p>${isTuition ? `\n        <p><strong>Minors&apos; privacy:</strong> Birthday collection is disabled for this Tuition profile. Parents or lawful guardians must approve any personal details submitted for a student under 18.</p>` : ''}
+        <p>Your data is stored securely via Supabase (Tokyo, Japan, <code>ap-northeast-1</code>) and delivered via Cloudflare. Lustre does not sell your data or send you independent marketing.</p>
+        <p>You can opt out of offers or request data deletion anytime from your digital loyalty card, by contacting <strong>${escapeHtml(opts.shop.phone || opts.shop.whatsapp_number || opts.shop.name)}</strong>, or by escalating unresolved platform privacy concerns to <a href="mailto:connectlustre@gmail.com">connectlustre@gmail.com</a>. Read the full <a href="/privacy">Lustre Privacy Policy</a> and <a href="/terms">Terms &amp; Conditions</a>.</p>
       </div>`,
   });
 }
