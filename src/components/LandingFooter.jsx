@@ -71,7 +71,18 @@ export default function LandingFooter() {
         </div>
 
         <div className="l-footer-bottom">
-          <span>© 2026 Lustre</span>
+          <span>
+            © 2026 Lustre · A{' '}
+            <a
+              href="https://unendless.pages.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}
+            >
+              UNENDLESS Global
+            </a>{' '}
+            venture
+          </span>
           <span>For restaurants and cafés</span>
         </div>
       </div>
