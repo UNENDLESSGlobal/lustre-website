@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import LandingNavbar from '../components/LandingNavbar'
 import LandingFooter from '../components/LandingFooter'
@@ -52,6 +53,21 @@ export default function LegalPage({ doc = 'privacy' }) {
   const isPrivacy = doc === 'privacy'
   const title = isPrivacy ? 'Privacy Policy' : 'Terms and Conditions'
   const toc = isPrivacy ? PRIVACY_TOC : TERMS_TOC
+
+  useEffect(() => {
+    const prevTitle = document.title
+    document.title = `${title} — Lustre`
+    const canonical = document.querySelector('link[rel="canonical"]')
+    const prevHref = canonical?.getAttribute('href')
+    canonical?.setAttribute(
+      'href',
+      `https://connectlustre.pages.dev/${isPrivacy ? 'privacy' : 'terms'}`,
+    )
+    return () => {
+      document.title = prevTitle
+      if (canonical && prevHref) canonical.setAttribute('href', prevHref)
+    }
+  }, [isPrivacy, title])
 
   return (
     <div className="lustre-landing-shell">
@@ -328,27 +344,57 @@ function PrivacyContent() {
       <h2 id="p-ai">7. AI Features (Menu Scanner &amp; Business Insights Chatbot)</h2>
       <ul>
         <li>
-          <strong>Zero-PII Insights Chatbot:</strong> When you ask business-insight questions,
-          Lustre&apos;s backend generates a compact, <strong>aggregated, zero-PII JSON summary</strong>{' '}
-          (e.g., totals, category counts, order volume). Customer names, mobile numbers, addresses,
-          and birthdays are <strong>not</strong> sent to the AI model for routine insights.
+          <strong>Aggregated, Zero-PII Insights Payload:</strong> When you ask business-insight
+          questions, our database function (<code>ai_get_skill_payload</code>) sends only compact{' '}
+          <strong>aggregated counts and sums</strong> (sales totals, order counts, menu item
+          names/prices, table labels, loyalty totals, and setup flags). Customer names, mobile
+          numbers, emails, addresses, and birthdays are <strong>never</strong> included in the
+          analytics payload.
+        </li>
+        <li>
+          <strong>Automated Prompt Redaction:</strong> Before your chat question or the last 3
+          trimmed conversation turns reach any AI model, Lustre automatically masks common personal
+          identifiers matching email addresses, phone numbers, and 12–16 digit card/ID-like
+          numbers.
         </li>
         <li>
           <strong>Menu Photo Scanner (OCR):</strong> Uploaded menu images are transmitted
           transiently through Lustre&apos;s backend solely to extract item names, categories, and
           prices and return them to your screen. Lustre does not permanently store uploaded scan
-          images on its servers.
+          images on its servers or in AI usage logs.
         </li>
         <li>
-          <strong>Third-Party AI Processing Notice:</strong> To provide built-in AI features
-          without requiring you to manage API keys, Lustre routes requests across a backend pool of
-          AI inference providers (which may include Cloudflare Workers AI, Google Gemini, Groq,
-          OpenRouter, Mistral, SambaNova, Cohere, and NVIDIA inference endpoints, as configured).
-          Cloudflare Workers AI applies zero data retention for standard inference and does not
-          train on customer content. However, <strong>some free or developer-tier third-party AI
+          <strong>Multi-Provider Fallback Pool (Load Balanced):</strong> To keep built-in AI
+          features available without requiring you to supply API keys, requests rotate across
+          healthy configured providers with automatic cooldown and fallback on errors or rate
+          limits:
+          <ul>
+            <li>
+              <strong>Menu Photo OCR:</strong> Google Gemini → Groq → Mistral → OpenRouter →
+              Cloudflare Workers AI.
+            </li>
+            <li>
+              <strong>Business Insights &amp; Math:</strong> Google Gemini → Groq → SambaNova →
+              NVIDIA → OpenRouter → Cloudflare Workers AI.
+            </li>
+            <li>
+              <strong>Setup Q&amp;A:</strong> Google Gemini → Groq → Cohere → Mistral →
+              Cloudflare Workers AI → OpenRouter.
+            </li>
+          </ul>
+          Operational logs (<code>ai_usage_log</code>) store only provider/model names, hashed key
+          prefixes, token counts, latency, and status—<strong>not</strong> prompt text or uploaded
+          images. OpenRouter calls request <code>data_collection: &quot;deny&quot;</code> to
+          prefer non-training upstream hosts where supported, and Cloudflare Workers AI applies
+          zero data retention for standard inference without training on customer content.
+        </li>
+        <li>
+          <strong>Upstream Provider Terms &amp; Free-Tier Notice:</strong> Depending on the active
+          fallback slot and provider tier configured, <strong>some free or developer-tier AI
           endpoints may temporarily log inputs for abuse monitoring (typically up to 30 days) or,
           under their terms outside the EEA/UK/Switzerland, use submitted inputs/outputs to
-          improve their models</strong>.
+          improve their models</strong>. Core Lustre features (menus, QR codes, orders, loyalty,
+          and website) work completely without using AI tools.
         </li>
       </ul>
       <div className="l-legal-callout">
@@ -491,15 +537,25 @@ function PrivacyContent() {
         </table>
       </div>
 
-      <h2 id="p-security">12. Security Safeguards &amp; Breach Notification</h2>
+      <h2 id="p-security">12. Security Safeguards, Admin Access &amp; Breach Notification</h2>
       <p>
         We implement reasonable technical and organisational safeguards including HTTPS/TLS
-        encryption in transit, Supabase Postgres Row-Level Security (RLS) tenant isolation,
-        server-only encrypted API secrets (no provider AI or service-role keys shipped in browser
-        or Android builds), atomic rate limiting and daily quota caps, strict file MIME/size
-        validation, sandboxed <code>/media/[id]</code> headers, and <code>HttpOnly</code> card
-        cookies. No online system can guarantee absolute security; please protect your password,
-        device, and Counter Mode PIN.
+        encryption in transit, Supabase Postgres Row-Level Security (RLS) tenant isolation between
+        shops, server-only encrypted API secrets (no provider AI or service-role keys shipped in
+        browser or Android builds), automated chat PII redaction, atomic rate limiting and daily
+        quota caps, strict file MIME/size validation, sandboxed <code>/media/[id]</code> headers,
+        and <code>HttpOnly</code> card cookies. No online system can guarantee absolute security;
+        please protect your password, device, and Counter Mode PIN.
+      </p>
+      <p>
+        <strong>Administrative Database Access (Transparency Notice):</strong> Shop and customer
+        records stored in Supabase are <strong>not</strong> end-to-end encrypted against Lustre
+        itself. Authorised Lustre platform operator(s)/administrators have administrative console
+        and service-role access to the underlying Supabase database and may view stored records
+        strictly when reasonably necessary for security, abuse or fraud prevention, billing and
+        plan verification, debugging, customer support, data-deletion/export fulfilment, automated
+        maintenance, or compliance with law. Lustre administrators do <strong>not</strong> sell,
+        rent, casually browse, or independently market to a shop&apos;s customers.
       </p>
       <p>
         If we become aware of a confirmed personal data breach affecting your data, we will
@@ -899,10 +955,13 @@ function TermsContent() {
       </p>
       <ul>
         <li>
-          <strong>Documented Instructions &amp; Confidentiality:</strong> Lustre processes customer
-          personal data solely to provide, secure, and maintain the Services on your instructions,
-          under confidentiality obligations, and never sells or independently markets to your
-          customers.
+          <strong>Documented Instructions, Admin Access &amp; Confidentiality:</strong> Lustre
+          processes customer personal data solely to provide, secure, and maintain the Services on
+          your instructions, under confidentiality obligations, and never sells or independently
+          markets to your customers. You acknowledge that stored data is not end-to-end encrypted
+          against platform administrators and that authorised Lustre operator(s) retain
+          administrative Supabase access strictly for support, security, abuse prevention, billing
+          verification, maintenance, and legal compliance.
         </li>
         <li>
           <strong>Security &amp; Subprocessors:</strong> Lustre applies reasonable technical and

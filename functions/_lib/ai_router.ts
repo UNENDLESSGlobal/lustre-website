@@ -450,6 +450,10 @@ async function callOpenAiCompat(slot: CandidateSlot, req: AiRouterRequest): Prom
   if (req.jsonMode && slot.provider !== 'openrouter') {
     body.response_format = { type: 'json_object' };
   }
+  if (slot.provider === 'openrouter') {
+    // Prefer upstream hosts that do not collect/train on prompts
+    body.provider = { data_collection: 'deny' };
+  }
 
   const res = await fetchWithTimeout(
     getOpenAiEndpoint(slot.provider),

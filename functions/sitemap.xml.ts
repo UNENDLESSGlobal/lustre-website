@@ -13,16 +13,24 @@ export async function onRequestGet(ctx: {
     'shops?status=eq.active&select=username,public_id,updated_at&limit=500',
   );
 
-  const staticPaths = ['/', '/products', '/privacy', '/terms'];
-  const urls = staticPaths.map(
-    (p) => `<url><loc>${escapeHtml(`${base}${p}`)}</loc><changefreq>weekly</changefreq></url>`,
+  const staticPages: Array<[string, string, string]> = [
+    ['/', 'weekly', '1.0'],
+    ['/download', 'weekly', '0.9'],
+    ['/products', 'weekly', '0.8'],
+    ['/support', 'monthly', '0.7'],
+    ['/privacy', 'monthly', '0.6'],
+    ['/terms', 'monthly', '0.6'],
+  ];
+  const urls = staticPages.map(
+    ([p, freq, prio]) =>
+      `<url><loc>${escapeHtml(`${base}${p}`)}</loc><changefreq>${freq}</changefreq><priority>${prio}</priority></url>`,
   );
 
   for (const s of res.data ?? []) {
     const handle = (s.username || s.public_id || '').trim();
     if (!handle) continue;
     urls.push(
-      `<url><loc>${escapeHtml(`${base}/${encodeURIComponent(handle)}`)}</loc>${s.updated_at ? `<lastmod>${escapeHtml(s.updated_at.slice(0, 10))}</lastmod>` : ''}<changefreq>daily</changefreq></url>`,
+      `<url><loc>${escapeHtml(`${base}/${encodeURIComponent(handle)}`)}</loc>${s.updated_at ? `<lastmod>${escapeHtml(s.updated_at.slice(0, 10))}</lastmod>` : ''}<changefreq>daily</changefreq><priority>0.8</priority></url>`,
     );
   }
 

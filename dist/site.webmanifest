@@ -1,0 +1,22 @@
+{
+  "name": "Lustre — Table QR Menus, Ordering & Loyalty",
+  "short_name": "Lustre",
+  "description": "Android and web app for restaurants, cafés, and local businesses to run table QR menus, WhatsApp ordering, loyalty points, AI menu scanning, and a shop website.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080c12",
+  "theme_color": "#080c12",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

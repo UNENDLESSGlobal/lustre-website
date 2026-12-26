@@ -20,6 +20,8 @@
     "/styles.css",
     "/_headers",
     "/_redirects",
-    "/favicon.ico"
+    "/favicon.ico",
+    "/llms.txt",
+    "/site.webmanifest"
   ]
 }

@@ -54,11 +54,13 @@ export function pageShell(opts: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <title>${title}</title>
   ${desc ? `<meta name="description" content="${desc}">` : ''}
   ${safeFavicon ? `<link rel="icon" href="${escapeHtml(safeFavicon)}">` : ''}
   <link rel="stylesheet" href="/styles.css">
   <style>:root{--primary:${primary}}</style>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":${JSON.stringify(String(opts.title ?? 'Lustre')).replace(/</g, '\\u003c')},"isPartOf":{"@type":"WebSite","name":"Lustre","url":"https://connectlustre.pages.dev/"},"creator":{"@type":"Person","name":"Swarnadeep Mukherjee","sameAs":["https://www.instagram.com/theswarnadeep_/","https://www.linkedin.com/in/swarnadeepmukherjee-unendless/"]},"publisher":{"@type":"Organization","name":"UNENDLESS Global","url":"https://unendless.pages.dev","sameAs":["https://www.instagram.com/unendless.global/"]}}</script>
   ${opts.headExtra ?? ''}
 </head>
 <body${bodyCls}>

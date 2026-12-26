@@ -5,7 +5,25 @@ export async function onRequestGet(ctx: {
   env: Env;
 }): Promise<Response> {
   const base = getPublicBaseUrl(ctx.env, new URL(ctx.request.url).origin);
-  const txt = `User-agent: *
+  const txt = `User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /app

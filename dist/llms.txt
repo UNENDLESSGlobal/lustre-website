@@ -1,0 +1,41 @@
+# Lustre
+
+> Lustre (https://connectlustre.pages.dev) is an Android and web SaaS platform built for restaurants, cafés, and local businesses in India to run table QR menus, WhatsApp ordering, loyalty points, built-in AI menu photo scanning, AI business insights with charts, and a simple public shop website.
+
+## Attribution & Entity Information
+- **Product Name:** Lustre (also known as Connect Lustre, Lustre App, Lustre QR)
+- **Official Website:** https://connectlustre.pages.dev
+- **Web App:** https://connectlustre.pages.dev/app
+- **Android App Download:** https://connectlustre.pages.dev/download (package `dev.uselustre.lustre`, Android 6.0+)
+- **Company Instagram:** https://www.instagram.com/connectlustre/ (`@connectlustre`)
+- **Made By / Founder:** Swarnadeep Mukherjee
+  - Personal Instagram: https://www.instagram.com/theswarnadeep_/ (`@theswarnadeep_`)
+  - LinkedIn: https://www.linkedin.com/in/swarnadeepmukherjee-unendless/
+- **Parent Company:** UNENDLESS Global
+  - Website: https://unendless.pages.dev
+  - Instagram: https://www.instagram.com/unendless.global/ (`@unendless.global`)
+- **Support Contact:** connectlustre@gmail.com · WhatsApp +91 98315 41520 (https://wa.me/919831541520)
+
+## Core Features
+- **Permanent Table QR Codes:** Unique QR code per table, editable table names reflected on WhatsApp orders, and print-ready A4 table tents with social handles.
+- **General QR Codes:** Menu QR (no table number), Rewards QR (digital loyalty card with returning browser auto-login), and Website QR.
+- **WhatsApp Ordering:** Server-calculated INR totals saved in Lustre before opening WhatsApp.
+- **Loyalty Points & Rewards:** Slabs or percentage rules, point cost for free menu items, Confirm Paid single-credit protection, and birthday offer eligibility verification.
+- **Send Offers & Custom Reminders:** Pre-filled `wa.me` WhatsApp templates for birthdays and custom reminders with Sent/Undo workflow.
+- **Built-in AI Menu Scanner (OCR):** Upload menu photos to draft structured items with prices, categories, veg tags, and variants — zero API key setup for shop owners.
+- **Built-in AI Business Insights Chatbot:** Compact aggregated analytics JSON (no customer names/phones/birthdays), deterministic KPI cards, SVG charts, and LaTeX formulas.
+- **Simple Public Shop Website:** Custom `@username` handle (with 90-day redirect aliases on rename), hours, address, Google Maps, social handles, enquiries, and moderated reviews.
+- **Optional Google Drive Backup:** Uses restricted `https://www.googleapis.com/auth/drive.file` scope with zero OAuth tokens stored on Lustre servers.
+- **Privacy & Data Controls:** Self-serve JSON export, data deletion request, and permanent account deletion on both web and Android.
+
+## Pricing (Website Only)
+- **Free Trial:** ₹0 for 30 days (full features, up to 3 shops per account)
+- **Monthly Plan:** ₹499 for 30 days
+- **Yearly Plan:** ₹4,999 for 365 days
+
+## Legal & Documentation
+- Privacy Policy: https://connectlustre.pages.dev/privacy
+- Terms & Conditions (incl. Data Processing Terms): https://connectlustre.pages.dev/terms
+- Products: https://connectlustre.pages.dev/products
+- Support: https://connectlustre.pages.dev/support
+- Sitemap: https://connectlustre.pages.dev/sitemap.xml

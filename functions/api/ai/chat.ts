@@ -22,6 +22,13 @@ async function sha256Hex(input: string): Promise<string> {
     .join('');
 }
 
+function redactPiiForAi(text: string): string {
+  return text
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[email]')
+    .replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, '[phone]')
+    .replace(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}(?:[\s-]?\d{4})?\b/g, '[number]');
+}
+
 function trimHistory(raw: unknown): AiMessage[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -29,9 +36,11 @@ function trimHistory(raw: unknown): AiMessage[] {
     .slice(-3) // compact 3-turn sliding window to minimize input tokens
     .map((m) => ({
       role: m.role === 'assistant' ? 'assistant' : 'user',
-      content: stripChartJson(String(m.content || ''))
-        .trim()
-        .slice(0, m.role === 'assistant' ? 240 : 220),
+      content: redactPiiForAi(
+        stripChartJson(String(m.content || ''))
+          .trim()
+          .slice(0, m.role === 'assistant' ? 240 : 220),
+      ),
     }))
     .filter((m) => m.content.length > 0);
 }
@@ -200,6 +209,7 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
 
   const systemPrompt = buildSystemPrompt(auth.ctx.shopName, plan, payload);
   const history = trimHistory(body.history);
+  const safeQuestion = redactPiiForAi(question);
 
   try {
     const res = await runWithFallback(ctx.env, {
@@ -207,7 +217,7 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
       shopId,
       skill: skillLabel,
       systemPrompt,
-      userPrompt: question,
+      userPrompt: safeQuestion,
       history,
       maxTokens: plan.task === 'out_of_scope' ? 200 : plan.task === 'setup_qa' ? 380 : 480,
       timeoutMs: 14000,
