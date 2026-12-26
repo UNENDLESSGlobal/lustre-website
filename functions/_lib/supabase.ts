@@ -36,6 +36,8 @@ export interface Env {
   // Optional per-shop daily fair-use limits
   AI_DAILY_CHAT_LIMIT?: string;
   AI_DAILY_SCAN_LIMIT?: string;
+  // Shared secret for daily Cloudflare Cron Worker housekeeping & keepalive
+  CRON_SECRET?: string;
   // Cloudflare Workers AI zero-key binding (10,000 free neurons/day)
   AI?: WorkersAiBinding;
 }
