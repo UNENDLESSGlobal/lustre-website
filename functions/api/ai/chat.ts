@@ -168,13 +168,13 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
 
   try {
     const res = await runWithFallback(ctx.env, {
-      task: plan.task,
+      task: plan.task === 'out_of_scope' ? 'setup_qa' : plan.task,
       shopId,
       skill: skillLabel,
       systemPrompt,
       userPrompt: question,
       history,
-      maxTokens: plan.task === 'setup_qa' ? 380 : 480,
+      maxTokens: plan.task === 'out_of_scope' ? 180 : plan.task === 'setup_qa' ? 380 : 480,
       timeoutMs: 14000,
     });
 

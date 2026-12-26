@@ -6,9 +6,10 @@ export type AiSkill =
   | 'orders_ops'
   | 'menu_audit'
   | 'setup_status'
-  | 'general_help';
+  | 'general_help'
+  | 'out_of_scope';
 
-export type AiTaskKind = 'insights_math' | 'setup_qa' | 'general_chat';
+export type AiTaskKind = 'insights_math' | 'setup_qa' | 'general_chat' | 'out_of_scope';
 
 export interface SkillPlan {
   primary: AiSkill;
@@ -113,10 +114,24 @@ export function classifyQuestion(rawQuestion: string, requestedDays?: number): S
         needsDb: true,
       };
     }
+    const isLustreTopic =
+      /\b(lustre|shop|cafe|café|restaurant|bakery|store|salon|gym|theme|dark mode|light mode|plan|renew|subscription|upi|whatsapp|google|drive|ai photo|scan|paste list|birthday|counter|pin|bill|help|what can you do)\b/.test(
+        q,
+      );
+    const isShortGreeting =
+      q.trim().length <= 15 && /^(hi|hey|hello|help|yo|namaste|good morning|good evening)\b/.test(q.trim());
+    if (isLustreTopic || isShortGreeting) {
+      return {
+        primary: 'general_help',
+        days,
+        task: 'setup_qa',
+        needsDb: false,
+      };
+    }
     return {
-      primary: 'general_help',
+      primary: 'out_of_scope',
       days,
-      task: 'general_chat',
+      task: 'out_of_scope',
       needsDb: false,
     };
   }
@@ -140,10 +155,19 @@ export function buildSystemPrompt(
   plan: SkillPlan,
   payload: Record<string, unknown>,
 ): string {
+  if (plan.task === 'out_of_scope') {
+    return `You are Lustre AI, built specifically to help "${shopName}" with business insights (sales, top/slow items, customer retention, loyalty points, order ops, menu audits) and Lustre app setup.
+The user asked an off-topic / general question outside your main purpose. Follow this EXACT format strictly under 75 words:
+1. One polite opening sentence saying you can give a quick answer, but you were built for a different purpose — helping run and grow "${shopName}" with Lustre business insights & setup.
+2. The briefest direct answer (1-2 lines max; if code, just a minimal snippet).
+3. End with: **Back to your shop:** Try asking *Sales summary for last 30 days* · *Top selling items* · *What's left to set up?*
+No filler, no charts.`;
+  }
+
   const base =
     plan.task === 'setup_qa'
       ? `Lustre AI for "${shopName}". Reply concisely with:\n### Heading\n- Short bullet steps (bold UI paths)\nNever invent data, output JSON, or mention internal keys.\n${LUSTRE_CHEATSHEET}`
-      : `Lustre AI Analyst for "${shopName}". Data currency: INR (₹). Graphs & KPI cards are ALREADY rendered automatically above/below your reply — DO NOT output JSON, code blocks, or chart specs. Never invent numbers or mention internal keys.\nReply in strictly under 160 words using this clean structure:\n### Short Insight Title\n1 compact Markdown table (max 5 rows) highlighting key figures.\n1 LaTeX formula ($$...$$) for the main ratio (e.g., AOV, growth %, retention %, or redemption rate).\n**Next actions**\n1. Concrete step\n2. Concrete step\nZero filler.`;
+      : `Lustre AI Analyst for "${shopName}". Data currency: INR (₹). Graphs & KPI cards are ALREADY rendered automatically above/below your reply — DO NOT output JSON, code blocks, or chart specs. Never invent numbers or mention internal keys. Use accurate metric names (e.g., Sell-Through Rate for sold/total items, Redemption Rate only for redeemed/issued points).\nReply in strictly under 160 words using this clean structure:\n### Short Insight Title\n1 compact Markdown table (max 5 rows) highlighting key figures.\n1 LaTeX formula ($$...$$) for the main ratio (e.g., AOV, growth %, retention %, or redemption rate).\n**Next actions**\n1. Concrete step\n2. Concrete step\nZero filler.`;
 
   if (!plan.needsDb) {
     return base;
