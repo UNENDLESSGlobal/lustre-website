@@ -18,7 +18,6 @@ import {
   IconExternal,
   IconGift,
   IconHome,
-  IconKey,
   IconLogout,
   IconMenu,
   IconMore,
@@ -37,7 +36,7 @@ import { GiveRewardView, VisitView } from './views/VisitAndRewardViews'
 import { QrPosterView, TableQrView } from './views/QrViews'
 import OffersView from './views/OffersView'
 import PlansView, { PlanPaymentView } from './views/PlansView'
-import { GeminiKeyView } from './views/GeminiViews'
+import AiChatbot from './components/AiChatbot'
 import {
   LoyaltySettingsView,
   MoreView,
@@ -75,8 +74,7 @@ function activeMobileKey(pathname) {
     pathname.startsWith('/app/website') ||
     pathname.startsWith('/app/loyalty') ||
     pathname.startsWith('/app/settings') ||
-    pathname.startsWith('/app/plans') ||
-    pathname.startsWith('/app/gemini-key')
+    pathname.startsWith('/app/plans')
   ) {
     return 'more'
   }
@@ -435,17 +433,6 @@ function WebAppShell() {
               <button
                 type="button"
                 className="wa-popover-item"
-                onClick={() => {
-                  setAccountOpen(false)
-                  navigate('/app/gemini-key')
-                }}
-              >
-                <IconKey size={15} />
-                <span>Gemini API key</span>
-              </button>
-              <button
-                type="button"
-                className="wa-popover-item"
                 style={{ color: 'var(--w-danger)' }}
                 onClick={() => {
                   setAccountOpen(false)
@@ -511,7 +498,6 @@ function WebAppShell() {
                 <Route path="offers" element={<OffersView />} />
                 <Route path="plans" element={<PlansView />} />
                 <Route path="plans/:planId/pay" element={<PlanPaymentView />} />
-                <Route path="gemini-key" element={<GeminiKeyView />} />
                 <Route path="more" element={<MoreView />} />
                 <Route path="website" element={<WebsiteEditorView />} />
                 <Route path="loyalty" element={<LoyaltySettingsView />} />
@@ -553,6 +539,8 @@ function WebAppShell() {
       </nav>
 
       <div id="wa-modal-root" />
+
+      {!expired && <AiChatbot />}
 
       {toast && (
         <div

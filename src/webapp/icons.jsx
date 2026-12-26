@@ -210,3 +210,30 @@ export const IconWhatsApp = ({ size = 16 }) => (
     <path d="M9.5 9.5c.3 1.7 2.8 4.2 4.5 4.5l1.3-1.2" />
   </svg>
 )
+
+export const IconSparkle = ({ size = 18 }) => (
+  <svg {...base(size)}>
+    <path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3z" />
+    <path d="M19 3v3M17.5 4.5h3M5 18v2M4 19h2" />
+  </svg>
+)
+
+export const IconSend = ({ size = 16 }) => (
+  <svg {...base(size)}>
+    <path d="M22 2L11 13" />
+    <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+  </svg>
+)
+
+export const IconClose = ({ size = 18 }) => (
+  <svg {...base(size)}>
+    <path d="M18 6L6 18M6 6l12 12" />
+  </svg>
+)
+
+export const IconRefresh = ({ size = 15 }) => (
+  <svg {...base(size)}>
+    <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+    <path d="M21 3v5h-5" />
+  </svg>
+)

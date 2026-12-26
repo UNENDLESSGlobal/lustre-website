@@ -1,0 +1,198 @@
+import { aiCorsHeaders, aiJsonResponse, authenticateAiRequest } from '../../_lib/ai_auth.ts';
+import { logAiUsage, runWithFallback, type AiMessage } from '../../_lib/ai_router.ts';
+import {
+  buildSystemPrompt,
+  classifyQuestion,
+  extractCharts,
+  tryLocalSetupAnswer,
+} from '../../_lib/ai_skills.ts';
+import { supabaseServiceFetch, type Env } from '../../_lib/supabase.ts';
+
+async function sha256Hex(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(buf))
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function trimHistory(raw: unknown): AiMessage[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((m): m is { role: string; content: string } => Boolean(m && typeof m === 'object'))
+    .slice(-4) // sliding 4-turn window to minimize token usage
+    .map((m) => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: String(m.content || '')
+        // Strip bulky chart JSON from prior assistant turns
+        .replace(/```chart[\s\S]*?```/gi, '[chart shown]')
+        .trim()
+        .slice(0, m.role === 'assistant' ? 350 : 280),
+    }))
+    .filter((m) => m.content.length > 0);
+}
+
+export async function onRequestOptions(ctx: { request: Request }): Promise<Response> {
+  return new Response(null, { status: 204, headers: aiCorsHeaders(ctx.request) });
+}
+
+export async function onRequestPost(ctx: { request: Request; env: Env }): Promise<Response> {
+  let body: {
+    shop_id?: string;
+    question?: string;
+    history?: unknown;
+    days?: number;
+  };
+  try {
+    body = (await ctx.request.json()) as typeof body;
+  } catch {
+    return aiJsonResponse(ctx.request, { error: 'Invalid JSON request body.' }, 400);
+  }
+
+  const shopId = String(body.shop_id || '').trim();
+  const question = String(body.question || '').trim().slice(0, 800);
+  if (!question) {
+    return aiJsonResponse(ctx.request, { error: 'Please type a question.' }, 400);
+  }
+
+  const auth = await authenticateAiRequest(ctx.request, ctx.env, shopId, 'chat');
+  if (!auth.ok) return auth.response;
+
+  const plan = classifyQuestion(question, body.days);
+  const payload: Record<string, unknown> = {};
+
+  if (plan.needsDb) {
+    const skills = plan.extra ? [plan.primary, plan.extra] : [plan.primary];
+    const results = await Promise.all(
+      skills.map((s) =>
+        supabaseServiceFetch<Record<string, unknown>>(ctx.env, 'rpc/ai_get_skill_payload', {
+          method: 'POST',
+          body: JSON.stringify({ p_shop_id: shopId, p_skill: s, p_days: plan.days }),
+          timeoutMs: 6000,
+        }),
+      ),
+    );
+    skills.forEach((s, idx) => {
+      if (results[idx]?.data && typeof results[idx].data === 'object') {
+        Object.assign(payload, skills.length === 1 ? results[idx].data : { [s]: results[idx].data });
+      }
+    });
+  }
+
+  // Deterministic 0-token fast-path for setup checklist status questions
+  const localAnswer = tryLocalSetupAnswer(question, plan, payload);
+  if (localAnswer) {
+    await logAiUsage(ctx.env, {
+      shopId,
+      task: 'chat',
+      skill: plan.primary,
+      provider: 'local_skill',
+      model: 'deterministic',
+      keyHash: 'none',
+      cached: true,
+      status: 'ok',
+    });
+    return aiJsonResponse(ctx.request, {
+      answer: localAnswer,
+      charts: extractCharts(localAnswer),
+      skill: plan.primary,
+      cached: true,
+      remaining_today: auth.ctx.remainingToday,
+      model_tag: 'lustre-skill',
+    });
+  }
+
+  // Cache lookup keyed by shop + skill + normalized question + data fingerprint
+  const normalizedQ = question.toLowerCase().replace(/\s+/g, ' ').trim();
+  const dataFingerprint = await sha256Hex(JSON.stringify(payload));
+  const cacheKey = await sha256Hex(`${shopId}|${plan.primary}|${plan.extra || ''}|${plan.days}|${normalizedQ}|${dataFingerprint}`);
+
+  try {
+    const nowIso = new Date().toISOString();
+    const cachedRes = await supabaseServiceFetch<Array<{ response_json: { answer: string; skill: string; charts?: unknown[] } }>>(
+      ctx.env,
+      `ai_response_cache?cache_key=eq.${encodeURIComponent(cacheKey)}&expires_at=gt.${encodeURIComponent(nowIso)}&select=response_json&limit=1`,
+      { timeoutMs: 2000 },
+    );
+    const hit = cachedRes.data?.[0]?.response_json;
+    if (hit?.answer) {
+      await logAiUsage(ctx.env, {
+        shopId,
+        task: 'chat',
+        skill: plan.primary,
+        provider: 'cache',
+        model: 'response_cache',
+        keyHash: 'none',
+        cached: true,
+        status: 'ok',
+      });
+      return aiJsonResponse(ctx.request, {
+        answer: hit.answer,
+        charts: hit.charts || extractCharts(hit.answer),
+        skill: plan.primary,
+        cached: true,
+        remaining_today: auth.ctx.remainingToday,
+        model_tag: 'cached',
+      });
+    }
+  } catch {
+    // Proceed without cache
+  }
+
+  const systemPrompt = buildSystemPrompt(auth.ctx.shopName, plan, payload);
+  const history = trimHistory(body.history);
+
+  try {
+    const res = await runWithFallback(ctx.env, {
+      task: plan.task,
+      shopId,
+      skill: plan.extra ? `${plan.primary}+${plan.extra}` : plan.primary,
+      systemPrompt,
+      userPrompt: question,
+      history,
+      maxTokens: plan.task === 'setup_qa' ? 500 : 950,
+      timeoutMs: 14000,
+    });
+
+    const charts = extractCharts(res.text);
+    const ttlMinutes = plan.needsDb ? 15 : 60 * 24;
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60000).toISOString();
+    try {
+      await supabaseServiceFetch(ctx.env, 'ai_response_cache', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify({
+          cache_key: cacheKey,
+          shop_id: shopId,
+          skill: plan.primary,
+          response_json: { answer: res.text, skill: plan.primary, charts },
+          expires_at: expiresAt,
+        }),
+        timeoutMs: 2000,
+      });
+    } catch {
+      // Best-effort cache write
+    }
+
+    return aiJsonResponse(ctx.request, {
+      answer: res.text,
+      charts,
+      skill: plan.extra ? `${plan.primary}+${plan.extra}` : plan.primary,
+      cached: false,
+      remaining_today: Math.max(0, auth.ctx.remainingToday - 1),
+      model_tag: 'lustre-ai',
+    });
+  } catch (err) {
+    const code = err instanceof Error && err.message === 'NO_AI_PROVIDERS_CONFIGURED' ? 503 : 502;
+    return aiJsonResponse(
+      ctx.request,
+      {
+        error:
+          code === 503
+            ? 'AI assistant is not configured yet on the server. Please try again shortly.'
+            : 'All AI providers are temporarily busy. Please try again in a moment.',
+      },
+      code,
+    );
+  }
+}

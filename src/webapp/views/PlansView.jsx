@@ -44,7 +44,7 @@ const FALLBACK_PLANS = [
       'Everything in Free Plan',
       'Keeps website, menu & QR codes active',
       'Unlimited orders & loyalty members',
-      'AI menu photo scanner (your Gemini key)',
+      'Built-in AI menu scanner & insights assistant',
       'Activated within 24 hrs of payment',
     ],
   },

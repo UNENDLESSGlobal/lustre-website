@@ -25,7 +25,7 @@ const WORKING_FEATURES = [
   },
   {
     title: 'Menu photo scan',
-    body: 'Take photos of your printed menu to draft items faster using your own Gemini API key stored only on your phone.',
+    body: 'Take photos of your printed menu to draft items faster with built-in Lustre AI — no API key needed.',
   },
   {
     title: 'Simple shop website',

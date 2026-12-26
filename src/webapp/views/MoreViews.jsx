@@ -133,14 +133,6 @@ export function MoreView() {
 
       <div className="wa-section-label">App &amp; tools</div>
       <div className="wa-card wa-card-flush">
-        <button type="button" className="wa-list-row" onClick={() => navigate('/app/gemini-key')}>
-          <span className="wa-icon-badge is-gold"><IconKey size={18} /></span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 600 }}>Gemini API key</div>
-            <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>Add menu items by clicking or uploading a photo</div>
-          </div>
-          <IconChevronRight />
-        </button>
         <button type="button" className="wa-list-row" onClick={() => navigate('/app/plans')}>
           <span className="wa-icon-badge"><IconStar size={18} /></span>
           <div style={{ flex: 1 }}>

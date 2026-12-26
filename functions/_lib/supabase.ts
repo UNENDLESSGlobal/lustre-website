@@ -1,3 +1,7 @@
+export interface WorkersAiBinding {
+  run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface Env {
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
@@ -10,6 +14,30 @@ export interface Env {
   WHATSAPP_APP_SECRET?: string;
   WHATSAPP_ACCESS_TOKEN?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
+  // Backend-only free-tier AI provider API keys (comma-separated multi-key pools)
+  GEMINI_API_KEYS?: string;
+  GROQ_API_KEYS?: string;
+  OPENROUTER_API_KEYS?: string;
+  MISTRAL_API_KEYS?: string;
+  SAMBANOVA_API_KEYS?: string;
+  COHERE_API_KEYS?: string;
+  NVIDIA_API_KEYS?: string;
+  // Optional model list overrides (comma-separated) without redeploying code
+  AI_GEMINI_VISION_MODELS?: string;
+  AI_GEMINI_TEXT_MODELS?: string;
+  AI_GROQ_VISION_MODELS?: string;
+  AI_GROQ_TEXT_MODELS?: string;
+  AI_OPENROUTER_MODELS?: string;
+  AI_MISTRAL_VISION_MODELS?: string;
+  AI_MISTRAL_TEXT_MODELS?: string;
+  AI_SAMBANOVA_MODELS?: string;
+  AI_COHERE_MODELS?: string;
+  AI_NVIDIA_MODELS?: string;
+  // Optional per-shop daily fair-use limits
+  AI_DAILY_CHAT_LIMIT?: string;
+  AI_DAILY_SCAN_LIMIT?: string;
+  // Cloudflare Workers AI zero-key binding (10,000 free neurons/day)
+  AI?: WorkersAiBinding;
 }
 
 export function getPublicBaseUrl(env: Env, fallbackOrigin?: string): string {
