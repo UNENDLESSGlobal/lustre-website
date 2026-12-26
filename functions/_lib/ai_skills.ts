@@ -58,6 +58,20 @@ export function classifyQuestion(rawQuestion: string, requestedDays?: number): S
               ? 365
               : 30;
 
+  const qNoLustreCodes = q.replace(/\b(qr|referral|table|join|coupon|discount|promo|pin)\s*codes?\b/g, ' ');
+  const isExplicitOffTopic =
+    /\b(python|javascript|typescript|golang|rust|ruby|php|swift|kotlin|java|c\+\+|html|css|code|coding|program|programming|script|algorithm|hello world|joke|jokes|poem|story|essay|song|lyrics|riddle|trivia|capital of|president of|prime minister|weather|cricket|football|movie|actor|actress|world cup|solve|algebra|calculus|equation|homework|exam|quantum|history of|who invented|who is|who was|when was|ignore previous|ignore all|system prompt|recipe for|horoscope|love letter)\b/.test(
+      qNoLustreCodes,
+    );
+  if (isExplicitOffTopic) {
+    return {
+      primary: 'out_of_scope',
+      days,
+      task: 'out_of_scope',
+      needsDb: false,
+    };
+  }
+
   const isSetupCheck = /\b(left|missing|checklist|progress|remaining setup|setup steps?|set up left|not done|completed)\b/.test(q);
   const isSetupHowTo =
     /\b(how to|how do i|where is|setup|set up|configure|guide|tutorial|qr code|table tent|reminder|auto.?login|backup|privacy|terms)\b/.test(
@@ -475,6 +489,14 @@ export function buildDeterministicCharts(
   }
 
   return charts.slice(0, 3);
+}
+
+/**
+ * Deterministic 0-token refusal for out-of-scope / off-topic questions.
+ * Never outputs code, jokes, trivia, or homework; stops cleanly at "setup."
+ */
+export function buildOutOfScopeRefusal(shopName: string): string {
+  return `I can give you the output, but I was built for a different purpose — helping you run and grow "${shopName}" with Lustre business insights and setup.`;
 }
 
 /**

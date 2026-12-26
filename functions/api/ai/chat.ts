@@ -3,6 +3,7 @@ import { logAiUsage, runWithFallback, type AiMessage } from '../../_lib/ai_route
 import {
   buildDeterministicCharts,
   buildDeterministicKpis,
+  buildOutOfScopeRefusal,
   buildSystemPrompt,
   classifyQuestion,
   extractCharts,
@@ -75,6 +76,31 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
   if (!auth.ok) return auth.response;
 
   const plan = classifyQuestion(question, body.days);
+
+  // Deterministic 0-token refusal for out-of-scope questions — never call any LLM,
+  // never output off-topic code/trivia/jokes, and do not consume daily AI quota.
+  if (plan.task === 'out_of_scope') {
+    await logAiUsage(ctx.env, {
+      shopId,
+      task: 'chat',
+      skill: 'out_of_scope',
+      provider: 'local_guard',
+      model: 'deterministic',
+      keyHash: 'none',
+      cached: true,
+      status: 'ok',
+    });
+    return aiJsonResponse(ctx.request, {
+      answer: buildOutOfScopeRefusal(auth.ctx.shopName),
+      charts: [],
+      kpis: [],
+      skill: 'out_of_scope',
+      cached: true,
+      remaining_today: auth.ctx.remainingToday,
+      model_tag: 'lustre-guard',
+    });
+  }
+
   const payload: Record<string, unknown> = {};
 
   if (plan.needsDb) {
