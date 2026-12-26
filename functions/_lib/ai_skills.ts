@@ -493,10 +493,9 @@ export function buildDeterministicCharts(
 
 /**
  * Deterministic 0-token refusal for out-of-scope / off-topic questions.
- * Never outputs code, jokes, trivia, or homework; stops cleanly at "setup."
  */
 export function buildOutOfScopeRefusal(shopName: string): string {
-  return `I can give you the output, but I was built for a different purpose — helping you run and grow "${shopName}" with Lustre business insights and setup.`;
+  return `I can definitely answer that, but I was built for a different purpose. Feel free to ask any questions about your ${shopName}.`;
 }
 
 /**
