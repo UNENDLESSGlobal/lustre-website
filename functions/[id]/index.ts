@@ -79,11 +79,11 @@ export async function onRequestGet(ctx: {
       ),
       supabaseServiceFetch<PublicItemGroup[]>(
         ctx.env,
-        `menu_categories?shop_id=eq.${encodeURIComponent(shop.id)}&order=sort_order.asc`,
+        `menu_categories?shop_id=eq.${encodeURIComponent(shop.id)}&deleted_at=is.null&order=sort_order.asc`,
       ),
       supabaseServiceFetch<PublicItem[]>(
         ctx.env,
-        `menu_items?shop_id=eq.${encodeURIComponent(shop.id)}&is_available=eq.true&order=sort_order.asc`,
+        `menu_items?shop_id=eq.${encodeURIComponent(shop.id)}&is_available=eq.true&deleted_at=is.null&order=sort_order.asc`,
       ),
       supabaseServiceFetch<PublicMediaItem[]>(
         ctx.env,

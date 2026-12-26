@@ -1,6 +1,7 @@
 import {
   buildClearStaleTokenScript,
   buildSetCustomerCookieHeader,
+  isValidCustomerToken,
 } from '../_lib/customer_session.ts';
 import { normalizeLang } from '../_lib/i18n.ts';
 import {
@@ -29,10 +30,13 @@ export async function onRequestGet(ctx: {
   const notice = url.searchParams.get('notice')?.trim() || undefined;
   const token = (ctx.params.token ?? '').trim();
 
-  if (!token) {
+  if (!isValidCustomerToken(token)) {
     return new Response(renderNotFoundPage(lang), {
       status: 404,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+      },
     });
   }
 

@@ -1,6 +1,10 @@
-import { buildSetCustomerCookieHeader } from '../_lib/customer_session.ts';
+import {
+  buildSetCustomerCookieHeader,
+  extractCachedCustomerToken,
+} from '../_lib/customer_session.ts';
 import { normalizeLang } from '../_lib/i18n.ts';
 import { normalizePhone } from '../_lib/phone.ts';
+import { getShopHandle } from '../_lib/public_id.ts';
 import {
   checkRateLimit,
   isShopSubscriptionActive,
@@ -12,6 +16,7 @@ import {
 interface ShopRow {
   id: string;
   public_id: string;
+  username?: string | null;
   join_code: string;
   name?: string;
   plan?: string | null;
@@ -38,6 +43,7 @@ interface ShopRow {
 interface CustomerRow {
   id: string;
   card_token: string;
+  deleted_at?: string | null;
   referred_by_customer_id?: string | null;
 }
 
@@ -231,10 +237,8 @@ export async function onRequestPost(ctx: {
       0,
       Number(shop.loyalty_config?.referral?.referrerBonus ?? shop.rules?.referralBonus ?? 2),
     );
-    const friendBonus = Math.max(
-      0,
-      Number(shop.loyalty_config?.referral?.friendBonus ?? shop.rules?.referralBonus ?? 2),
-    );
+    // Security: never mint instant referral points from unverified public web signups.
+    // Always record referrals as 'pending' until the shop confirms a real paid bill.
     if (referrerId && referrerId !== customer.id && refEnabled) {
       await supabaseServiceFetch(ctx.env, 'loyalty_referrals', {
         method: 'POST',
@@ -243,60 +247,24 @@ export async function onRequestPost(ctx: {
           shop_id: shop.id,
           referrer_customer_id: referrerId,
           referred_customer_id: customer.id,
-          status: minRefBill > 0 ? 'pending' : 'credited',
+          status: 'pending',
           reward_points: refBonus,
           min_bill_inr: minRefBill,
-          credited_at: minRefBill > 0 ? null : new Date().toISOString(),
+          credited_at: null,
         }),
       });
-      if (minRefBill === 0 && (refBonus > 0 || friendBonus > 0)) {
-        const rows = [];
-        if (refBonus > 0) {
-          rows.push({
-            shop_id: shop.id,
-            customer_id: referrerId,
-            type: 'referral',
-            module: 'referral',
-            points: refBonus,
-            actor: 'system',
-            note: 'Referral bonus',
-            idempotency_key: `ref-referrer-${customer.id}`,
-          });
-        }
-        if (friendBonus > 0) {
-          rows.push({
-            shop_id: shop.id,
-            customer_id: customer.id,
-            type: 'referral',
-            module: 'referral',
-            points: friendBonus,
-            actor: 'system',
-            note: 'Referred friend bonus',
-            idempotency_key: `ref-new-${customer.id}`,
-          });
-        }
-        if (rows.length > 0) {
-          await supabaseServiceFetch(ctx.env, 'ledger', {
-            method: 'POST',
-            headers: { Prefer: 'resolution=ignore-duplicates' },
-            body: JSON.stringify(rows),
-          });
-        }
-      }
     }
-  } else if (marketingConsent) {
-    await supabaseServiceFetch(
-      ctx.env,
-      `customers?id=eq.${encodeURIComponent(customer.id)}`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({
-          marketing_opt_in: true,
-          opted_out_at: null,
-          deleted_at: null,
-        }),
-      },
-    );
+  } else {
+    // Security: prevent phone-number account takeover. Never issue a victim's card cookie,
+    // redirect to /c/<victim_token>, or mutate marketing/deletion flags unless the caller
+    // ALREADY presents that exact customer's cached session cookie.
+    const handle = getShopHandle(shop);
+    const cachedToken = extractCachedCustomerToken(ctx.request, shop.id, handle);
+    if (!cachedToken || cachedToken !== customer.card_token || customer.deleted_at) {
+      return redirectErr(
+        'This mobile number is already registered. Open your saved loyalty card link or ask the shop counter.',
+      );
+    }
   }
 
   await supabaseServiceFetch(ctx.env, 'consents', {
@@ -312,7 +280,7 @@ export async function onRequestPost(ctx: {
           ? 'As parent or guardian, I agree to save details for class loyalty points.'
           : 'Save my details so this shop can give me loyalty points.',
       },
-      ...(isNewCustomer || marketingConsent
+      ...(isNewCustomer
         ? [
             {
               shop_id: shop.id,

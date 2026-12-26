@@ -39,11 +39,12 @@ export async function onRequestPost(ctx: {
     return new Response('Unauthorized', { status: 401 });
   }
 
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
   const shopId = String(body.shop_id ?? '').trim();
   const lang = normalizeLang(String(body.lang ?? 'en'));
-  if (!shopId) {
-    return new Response('shop_id required', { status: 400 });
+  if (!UUID_RE.test(shopId)) {
+    return new Response('Valid shop_id required', { status: 400 });
   }
 
   const shopRes = await supabaseServiceFetch<Array<PublicShop & { owner_id?: string }>>(

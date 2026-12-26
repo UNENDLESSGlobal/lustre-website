@@ -1,5 +1,7 @@
 import { normalizeLang } from '../_lib/i18n.ts';
-import { checkRateLimit, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import { checkRateLimit, isShopSubscriptionActive, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function onRequestPost(ctx: {
   request: Request;
@@ -44,7 +46,7 @@ export async function onRequestPost(ctx: {
       : Response.redirect(new URL(`${backPath}?lang=${normalizedLang}&submitted=1`, ctx.request.url).toString(), 303);
   }
 
-  if (!shopId || !name || name.length > 80) {
+  if (!UUID_RE.test(shopId) || !name || name.length > 80) {
     return new Response(JSON.stringify({ error: 'Name and shop are required.' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
@@ -55,6 +57,26 @@ export async function onRequestPost(ctx: {
   if (!okRate) {
     return new Response(JSON.stringify({ error: 'Too many submissions. Please wait a moment.' }), {
       status: 429,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  const shopRes = await supabaseServiceFetch<
+    Array<{ id: string; plan?: string | null; trial_ends_at?: string | null; plan_expires_at?: string | null }>
+  >(
+    ctx.env,
+    `shops?id=eq.${encodeURIComponent(shopId)}&status=eq.active&select=id,plan,trial_ends_at,plan_expires_at&limit=1`,
+  );
+  const shop = shopRes.data?.[0];
+  if (!shop) {
+    return new Response(JSON.stringify({ error: 'Shop not found.' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  if (!isShopSubscriptionActive(shop)) {
+    return new Response(JSON.stringify({ error: 'Reviews are currently paused for this shop.' }), {
+      status: 403,
       headers: { 'Content-Type': 'application/json' },
     });
   }

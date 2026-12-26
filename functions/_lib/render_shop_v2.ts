@@ -809,7 +809,7 @@ export function renderShopBodyV2(opts: {
               ${idx === 1 && isGymPlans ? '<span class="badge" style="margin-bottom:6px">Most Popular</span>' : ''}
               <h3>${escapeHtml(pk.title)}</h3>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
-                ${pk.price ? `<span class="pill pill-primary" data-monthly="&#8377;${escapeHtml(pk.price)}" data-annual="${annual > 0 ? `&#8377;${annual}/yr` : `&#8377;${escapeHtml(pk.price)}`}">&#8377;${escapeHtml(pk.price)}</span>` : ''}
+                ${pk.price ? `<span class="pill pill-primary" data-monthly="₹${escapeHtml(pk.price)}" data-annual="${annual > 0 ? `₹${annual}/yr` : `₹${escapeHtml(pk.price)}`}">₹${escapeHtml(pk.price)}</span>` : ''}
                 ${pk.duration ? `<span class="pill pill-neutral">${escapeHtml(pk.duration)}</span>` : ''}
               </div>
               ${pk.description ? `<p class="muted" style="margin:4px 0 0">${escapeHtml(pk.description)}</p>` : ''}
@@ -1218,7 +1218,7 @@ export function renderShopBodyV2(opts: {
       var mode=btn.getAttribute('data-bill-mode');
       parent.querySelectorAll('[data-bill-mode]').forEach(function(b){b.className=b===btn?'pill pill-primary active':'pill pill-neutral';});
       parent.querySelectorAll('[data-monthly]').forEach(function(el){
-        el.innerHTML=mode==='annual'?(el.getAttribute('data-annual')||el.innerHTML):(el.getAttribute('data-monthly')||el.innerHTML);
+        el.textContent=mode==='annual'?(el.getAttribute('data-annual')||el.textContent):(el.getAttribute('data-monthly')||el.textContent);
       });
     });
   });

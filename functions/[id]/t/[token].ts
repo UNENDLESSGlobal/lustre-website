@@ -71,16 +71,16 @@ export async function onRequestGet(ctx: {
     ),
     supabaseServiceFetch<PublicItemGroup[]>(
       ctx.env,
-      `menu_categories?shop_id=eq.${encodeURIComponent(shop.id)}&order=sort_order.asc`,
+      `menu_categories?shop_id=eq.${encodeURIComponent(shop.id)}&deleted_at=is.null&order=sort_order.asc`,
     ),
     supabaseServiceFetch<PublicItem[]>(
       ctx.env,
-      `menu_items?shop_id=eq.${encodeURIComponent(shop.id)}&is_available=eq.true&order=sort_order.asc`,
+      `menu_items?shop_id=eq.${encodeURIComponent(shop.id)}&is_available=eq.true&deleted_at=is.null&order=sort_order.asc`,
     ),
     TABLE_TOKEN_RE.test(rawToken)
       ? supabaseServiceFetch<Array<{ id: string; label: string; enabled: boolean }>>(
           ctx.env,
-          `shop_tables?shop_id=eq.${encodeURIComponent(shop.id)}&token=eq.${encodeURIComponent(rawToken)}&select=id,label,enabled&limit=1`,
+          `shop_tables?shop_id=eq.${encodeURIComponent(shop.id)}&token=eq.${encodeURIComponent(rawToken)}&deleted_at=is.null&select=id,label,enabled&limit=1`,
         )
       : Promise.resolve({ ok: true, status: 200, data: [] }),
   ]);

@@ -152,6 +152,9 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
   }
 
   const shopId = String(body.shop_id || '').trim();
+  const auth = await authenticateAiRequest(ctx.request, ctx.env, shopId, 'scan_menu');
+  if (!auth.ok) return auth.response;
+
   const rawPhotos = Array.isArray(body.photos) ? body.photos.slice(0, 4) : [];
   if (rawPhotos.length === 0) {
     return aiJsonResponse(ctx.request, { error: 'Please attach at least one menu photo.' }, 400);
@@ -176,9 +179,6 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
   if (photos.length === 0) {
     return aiJsonResponse(ctx.request, { error: 'No valid image data provided.' }, 400);
   }
-
-  const auth = await authenticateAiRequest(ctx.request, ctx.env, shopId, 'scan_menu');
-  if (!auth.ok) return auth.response;
 
   try {
     const res = await runWithFallback(ctx.env, {

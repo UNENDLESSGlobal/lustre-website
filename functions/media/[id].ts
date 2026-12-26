@@ -1,4 +1,4 @@
-import { supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import { isShopSubscriptionActive, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
 
 interface MediaRow {
   id: string;
@@ -16,6 +16,9 @@ interface MediaRow {
 interface ShopRow {
   id: string;
   status: string;
+  plan?: string | null;
+  trial_ends_at?: string | null;
+  plan_expires_at?: string | null;
 }
 
 interface WebsiteRow {
@@ -127,7 +130,7 @@ export async function onRequestGet(ctx: {
   const [shopRes, siteRes, driveRes] = await Promise.all([
     supabaseServiceFetch<ShopRow[]>(
       ctx.env,
-      `shops?id=eq.${encodeURIComponent(media.shop_id)}&select=id,status&limit=1`,
+      `shops?id=eq.${encodeURIComponent(media.shop_id)}&select=id,status,plan,trial_ends_at,plan_expires_at&limit=1`,
     ),
     supabaseServiceFetch<WebsiteRow[]>(
       ctx.env,
@@ -145,6 +148,7 @@ export async function onRequestGet(ctx: {
   if (
     !shop ||
     shop.status !== 'active' ||
+    !isShopSubscriptionActive(shop) ||
     (site && !site.published) ||
     !drive ||
     drive.status !== 'connected'

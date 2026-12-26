@@ -1,7 +1,8 @@
 import { normalizePhone } from '../_lib/phone.ts';
-import { checkRateLimit, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import { checkRateLimit, isShopSubscriptionActive, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
 
 const VALID_TYPES = new Set(['enquiry', 'booking', 'quote', 'demo', 'order', 'catering', 'table']);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function onRequestPost(ctx: {
   request: Request;
@@ -24,10 +25,17 @@ export async function onRequestPost(ctx: {
   const rawPhone = String(body.phone ?? '').trim();
   const phoneE164 = rawPhone ? normalizePhone(rawPhone) : '';
   const consentGranted = body.consent_granted === true;
-  const details = body.details && typeof body.details === 'object' ? body.details : {};
+  const details = body.details && typeof body.details === 'object' && !Array.isArray(body.details) ? body.details : {};
+  const detailsJson = JSON.stringify(details);
 
-  if (!shopId || !customerName) {
-    return new Response(JSON.stringify({ error: 'Name is required.' }), {
+  if (!UUID_RE.test(shopId) || !customerName) {
+    return new Response(JSON.stringify({ error: 'Valid shop and name are required.' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  if (detailsJson.length > 2000) {
+    return new Response(JSON.stringify({ error: 'Enquiry details are too long.' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -51,6 +59,26 @@ export async function onRequestPost(ctx: {
   if (!okRate) {
     return new Response(JSON.stringify({ error: 'Too many requests. Please wait a minute.' }), {
       status: 429,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  const shopRes = await supabaseServiceFetch<
+    Array<{ id: string; plan?: string | null; trial_ends_at?: string | null; plan_expires_at?: string | null }>
+  >(
+    ctx.env,
+    `shops?id=eq.${encodeURIComponent(shopId)}&status=eq.active&select=id,plan,trial_ends_at,plan_expires_at&limit=1`,
+  );
+  const shop = shopRes.data?.[0];
+  if (!shop) {
+    return new Response(JSON.stringify({ error: 'Shop not found.' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  if (!isShopSubscriptionActive(shop)) {
+    return new Response(JSON.stringify({ error: 'Enquiries are currently paused for this shop.' }), {
+      status: 403,
       headers: { 'Content-Type': 'application/json' },
     });
   }

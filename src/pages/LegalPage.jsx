@@ -97,8 +97,9 @@ export default function LegalPage({ doc = 'privacy' }) {
 
                 <h2>3. Availability</h2>
                 <p>
-                  Public websites and digital loyalty cards run on a best-effort basis. Please
-                  review this template with legal counsel before commercial launch.
+                  Public websites and digital loyalty cards run on a best-effort basis. We strive
+                  for high uptime and may perform scheduled maintenance or security updates as
+                  needed to keep the platform reliable.
                 </p>
               </div>
             )}
