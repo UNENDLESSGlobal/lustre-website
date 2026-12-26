@@ -1,5 +1,5 @@
 import { normalizePhone } from '../_lib/phone.ts';
-import { checkRateLimit, isShopSubscriptionActive, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import { checkRateLimit, isShopSubscriptionActive, readJsonWithLimit, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
 
 const VALID_TYPES = new Set(['enquiry', 'booking', 'quote', 'demo', 'order', 'catering', 'table']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9,7 +9,14 @@ export async function onRequestPost(ctx: {
   env: Env;
 }): Promise<Response> {
   const ip = ctx.request.headers.get('CF-Connecting-IP') || 'unknown';
-  const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+  const parsed = await readJsonWithLimit<Record<string, unknown>>(ctx.request, 8 * 1024);
+  if (!parsed.ok) {
+    return new Response(JSON.stringify({ error: parsed.error }), {
+      status: parsed.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const body = parsed.data;
 
   if (String(body.company_hp ?? '').trim() !== '') {
     return new Response(JSON.stringify({ ok: true }), {

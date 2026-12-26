@@ -54,7 +54,8 @@ export function renderRestaurantSimpleWebsite(opts: {
     : null;
   const cfg = simpleFromShop ?? ((website.published_config ?? website.config ?? website.draft_config ?? {}) as Record<string, unknown>);
   const toggles = ((cfg.simpleToggles ?? {}) as Record<string, unknown>);
-  const accent = cleanStr(shop.settings?.accent) || '#C8432F';
+  const rawAccent = cleanStr(shop.settings?.accent);
+  const accent = /^#[0-9a-fA-F]{3,8}$/.test(rawAccent) ? rawAccent : '#C8432F';
   const menuUrl = `/${encodeURIComponent(handle)}/menu`;
 
   // Strictly require toggle ON AND a valid non-empty value

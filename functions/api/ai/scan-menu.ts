@@ -1,6 +1,9 @@
-import { aiCorsHeaders, aiJsonResponse, authenticateAiRequest } from '../../_lib/ai_auth.ts';
+import { aiCorsHeaders, aiJsonResponse, authenticateAiRequest, reserveAiDailyQuota } from '../../_lib/ai_auth.ts';
 import { runWithFallback, type AiPhotoInput } from '../../_lib/ai_router.ts';
-import type { Env } from '../../_lib/supabase.ts';
+import { readJsonWithLimit, type Env } from '../../_lib/supabase.ts';
+
+const ALLOWED_SCAN_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const BASE64_RE = /^[A-Za-z0-9+/=]+$/;
 
 const MENU_SCAN_SYSTEM_PROMPT = `You extract restaurant/cafe menu items from printed menu photos into STRICT JSON.
 Return ONLY a JSON object with shape:
@@ -141,15 +144,19 @@ export async function onRequestOptions(ctx: { request: Request }): Promise<Respo
 }
 
 export async function onRequestPost(ctx: { request: Request; env: Env }): Promise<Response> {
-  let body: {
+  const authHeader = ctx.request.headers.get('Authorization') || '';
+  if (!authHeader.startsWith('Bearer ') || authHeader.slice(7).trim().length === 0) {
+    return aiJsonResponse(ctx.request, { error: 'Please sign in to use Lustre AI.' }, 401);
+  }
+
+  const parsedBody = await readJsonWithLimit<{
     shop_id?: string;
     photos?: Array<{ data_base64?: string; mime_type?: string }>;
-  };
-  try {
-    body = (await ctx.request.json()) as typeof body;
-  } catch {
-    return aiJsonResponse(ctx.request, { error: 'Invalid JSON request body.' }, 400);
+  }>(ctx.request, 10 * 1024 * 1024);
+  if (!parsedBody.ok) {
+    return aiJsonResponse(ctx.request, { error: parsedBody.error }, parsedBody.status);
   }
+  const body = parsedBody.data;
 
   const shopId = String(body.shop_id || '').trim();
   const auth = await authenticateAiRequest(ctx.request, ctx.env, shopId, 'scan_menu');
@@ -164,21 +171,24 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
   let totalBytes = 0;
   for (const p of rawPhotos) {
     const cleanB64 = String(p?.data_base64 || '')
-      .replace(/^data:image\/[a-zA-Z+]+;base64,/, '')
-      .trim();
-    if (!cleanB64) continue;
+      .replace(/^data:image\/(?:jpeg|jpg|png|webp);base64,/i, '')
+      .replace(/\s+/g, '');
+    if (!cleanB64 || !BASE64_RE.test(cleanB64)) continue;
     totalBytes += Math.floor((cleanB64.length * 3) / 4);
     if (totalBytes > 7 * 1024 * 1024) {
       return aiJsonResponse(ctx.request, { error: 'Photos are too large. Try smaller/fewer photos.' }, 413);
     }
-    const mime = String(p?.mime_type || 'image/jpeg').startsWith('image/')
-      ? String(p.mime_type)
-      : 'image/jpeg';
+    const rawMime = String(p?.mime_type || 'image/jpeg').split(';')[0].trim().toLowerCase();
+    const mime = ALLOWED_SCAN_MIMES.has(rawMime) ? rawMime : 'image/jpeg';
     photos.push({ base64: cleanB64, mimeType: mime });
   }
   if (photos.length === 0) {
-    return aiJsonResponse(ctx.request, { error: 'No valid image data provided.' }, 400);
+    return aiJsonResponse(ctx.request, { error: 'No valid JPEG/PNG/WebP image data provided.' }, 400);
   }
+
+  // Atomic Postgres quota reservation right before calling any upstream vision LLM
+  const quota = await reserveAiDailyQuota(ctx.request, ctx.env, auth.ctx, 'scan_menu');
+  if (!quota.ok) return quota.response;
 
   try {
     const res = await runWithFallback(ctx.env, {
@@ -197,7 +207,7 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
     const items = normalizeItems(parseJsonItems(res.text));
     return aiJsonResponse(ctx.request, {
       items,
-      remaining_today: Math.max(0, auth.ctx.remainingToday - 1),
+      remaining_today: quota.remainingToday,
       model_tag: 'lustre-vision',
     });
   } catch (err) {

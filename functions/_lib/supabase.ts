@@ -175,11 +175,38 @@ export async function resolveShopByIdentifier<T extends { id: string; public_id:
   return { ok: true, shop: legacyShop, redirectToUsername: null };
 }
 
+export async function readJsonWithLimit<T = Record<string, unknown>>(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; data: T } | { ok: false; status: 400 | 413; error: string }> {
+  const clHeader = request.headers.get('Content-Length');
+  if (clHeader) {
+    const cl = Number.parseInt(clHeader, 10);
+    if (Number.isFinite(cl) && cl > maxBytes) {
+      return { ok: false, status: 413, error: 'Request payload is too large.' };
+    }
+  }
+  const text = await request.text();
+  if (text.length > maxBytes) {
+    return { ok: false, status: 413, error: 'Request payload is too large.' };
+  }
+  try {
+    const parsed = JSON.parse(text) as T;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, status: 400, error: 'Invalid JSON request body.' };
+    }
+    return { ok: true, data: parsed };
+  } catch {
+    return { ok: false, status: 400, error: 'Invalid JSON request body.' };
+  }
+}
+
 export async function checkRateLimit(
   env: Env,
   key: string,
   windowSeconds = 60,
   maxCount = 8,
+  failClosed = false,
 ): Promise<boolean> {
   try {
     const res = await supabaseServiceFetch<boolean>(env, 'rpc/check_rate_limit', {
@@ -190,9 +217,10 @@ export async function checkRateLimit(
         p_max_count: maxCount,
       }),
     });
+    if (!res.ok) return !failClosed;
     return res.data !== false;
   } catch {
-    return true;
+    return !failClosed;
   }
 }
 

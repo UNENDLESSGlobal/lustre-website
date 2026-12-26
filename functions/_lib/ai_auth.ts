@@ -17,9 +17,7 @@ export interface AuthedShopContext {
 export function aiCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') || '';
   const allow =
-    origin === 'https://connectlustre.pages.dev' ||
-    origin.startsWith('http://localhost:') ||
-    origin.startsWith('http://127.0.0.1:')
+    origin === 'https://connectlustre.pages.dev'
       ? origin
       : 'https://connectlustre.pages.dev';
   return {
@@ -138,9 +136,9 @@ export async function authenticateAiRequest(
     };
   }
 
-  // Short burst protection per shop/task
+  // Short burst protection per shop/task (fail-closed on AI endpoints)
   const burstMax = task === 'scan_menu' ? 6 : 12;
-  const burstOk = await checkRateLimit(env, `ai:${task}:${shopId}`, 60, burstMax);
+  const burstOk = await checkRateLimit(env, `ai:${task}:${shopId}`, 60, burstMax, true);
   if (!burstOk) {
     return {
       ok: false,
@@ -152,7 +150,7 @@ export async function authenticateAiRequest(
     };
   }
 
-  // Daily fair-use quota per shop
+  // Daily fair-use quota per shop (plus a cross-shop per-user cap checked atomically)
   const dailyLimit =
     task === 'scan_menu'
       ? Math.max(1, Number(env.AI_DAILY_SCAN_LIMIT || 10))
@@ -192,4 +190,68 @@ export async function authenticateAiRequest(
       dailyLimit,
     },
   };
+}
+
+/**
+ * Atomic Postgres daily quota reservation using SELECT ... FOR UPDATE.
+ * Closes BOTH concurrent burst races AND multi-shop quota multiplication.
+ */
+export async function reserveAiDailyQuota(
+  request: Request,
+  env: Env,
+  ctx: AuthedShopContext,
+  task: 'chat' | 'scan_menu',
+): Promise<{ ok: true; remainingToday: number } | { ok: false; response: Response }> {
+  const userDailyLimit =
+    task === 'scan_menu'
+      ? Math.max(ctx.dailyLimit, 15)
+      : Math.max(ctx.dailyLimit, 60);
+  try {
+    const res = await supabaseServiceFetch<{
+      allowed?: boolean;
+      reason?: string;
+      remaining_shop?: number;
+    }>(env, 'rpc/reserve_ai_daily_quota', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_shop_id: ctx.shopId,
+        p_user_id: ctx.userId,
+        p_task: task,
+        p_shop_limit: ctx.dailyLimit,
+        p_user_limit: userDailyLimit,
+      }),
+      timeoutMs: 4000,
+    });
+    if (!res.ok || !res.data || res.data.allowed !== true) {
+      const isUserCap = res.data?.reason === 'user_daily_limit';
+      return {
+        ok: false,
+        response: aiJsonResponse(
+          request,
+          {
+            error: isUserCap
+              ? `Account daily AI limit (${userDailyLimit}) reached across your shops. Try again tomorrow.`
+              : task === 'scan_menu'
+                ? `Daily limit of ${ctx.dailyLimit} AI menu scans reached. Try again tomorrow.`
+                : `Daily limit of ${ctx.dailyLimit} AI questions reached. Try again tomorrow.`,
+            remaining_today: 0,
+          },
+          429,
+        ),
+      };
+    }
+    return {
+      ok: true,
+      remainingToday: Math.max(0, Number(res.data.remaining_shop ?? ctx.remainingToday - 1)),
+    };
+  } catch {
+    return {
+      ok: false,
+      response: aiJsonResponse(
+        request,
+        { error: 'AI quota check temporarily unavailable. Please retry in a moment.' },
+        503,
+      ),
+    };
+  }
 }

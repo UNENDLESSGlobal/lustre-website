@@ -1,6 +1,6 @@
 import { buildWhatsAppLink, normalizePhone } from '../_lib/phone.ts';
 import { buildWhatsAppOrderMessage } from '../_lib/public_builders.ts';
-import { bumpCounter, checkRateLimit, isShopSubscriptionActive, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
+import { bumpCounter, checkRateLimit, isShopSubscriptionActive, readJsonWithLimit, supabaseServiceFetch, type Env } from '../_lib/supabase.ts';
 
 interface OrderItemInput {
   menu_item_id?: string;
@@ -40,7 +40,14 @@ export async function onRequestPost(ctx: {
   waitUntil: (promise: Promise<unknown>) => void;
 }): Promise<Response> {
   const ip = ctx.request.headers.get('CF-Connecting-IP') || 'unknown';
-  const body = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
+  const parsed = await readJsonWithLimit<Record<string, unknown>>(ctx.request, 32 * 1024);
+  if (!parsed.ok) {
+    return new Response(JSON.stringify({ error: parsed.error }), {
+      status: parsed.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const body = parsed.data;
 
   // Honeypot trap for bots
   if (String(body.company_hp ?? '').trim() !== '') {

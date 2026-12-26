@@ -1,4 +1,4 @@
-import { aiCorsHeaders, aiJsonResponse, authenticateAiRequest } from '../../_lib/ai_auth.ts';
+import { aiCorsHeaders, aiJsonResponse, authenticateAiRequest, reserveAiDailyQuota } from '../../_lib/ai_auth.ts';
 import { logAiUsage, runWithFallback, type AiMessage } from '../../_lib/ai_router.ts';
 import {
   buildDeterministicCharts,
@@ -12,7 +12,7 @@ import {
   type ChartSpec,
   type KpiCard,
 } from '../../_lib/ai_skills.ts';
-import { supabaseServiceFetch, type Env } from '../../_lib/supabase.ts';
+import { readJsonWithLimit, supabaseServiceFetch, type Env } from '../../_lib/supabase.ts';
 
 async function sha256Hex(input: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
@@ -54,17 +54,21 @@ export async function onRequestOptions(ctx: { request: Request }): Promise<Respo
 }
 
 export async function onRequestPost(ctx: { request: Request; env: Env }): Promise<Response> {
-  let body: {
+  const authHeader = ctx.request.headers.get('Authorization') || '';
+  if (!authHeader.startsWith('Bearer ') || authHeader.slice(7).trim().length === 0) {
+    return aiJsonResponse(ctx.request, { error: 'Please sign in to use Lustre AI.' }, 401);
+  }
+
+  const parsedBody = await readJsonWithLimit<{
     shop_id?: string;
     question?: string;
     history?: unknown;
     days?: number;
-  };
-  try {
-    body = (await ctx.request.json()) as typeof body;
-  } catch {
-    return aiJsonResponse(ctx.request, { error: 'Invalid JSON request body.' }, 400);
+  }>(ctx.request, 16 * 1024);
+  if (!parsedBody.ok) {
+    return aiJsonResponse(ctx.request, { error: parsedBody.error }, parsedBody.status);
   }
+  const body = parsedBody.data;
 
   const shopId = String(body.shop_id || '').trim();
   const question = String(body.question || '').trim().slice(0, 600);
@@ -189,6 +193,11 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
     // Proceed without cache
   }
 
+  // Atomic Postgres quota reservation right before calling any upstream LLM
+  // (prevents parallel burst race conditions & multi-shop quota multiplication).
+  const quota = await reserveAiDailyQuota(ctx.request, ctx.env, auth.ctx, 'chat');
+  if (!quota.ok) return quota.response;
+
   const systemPrompt = buildSystemPrompt(auth.ctx.shopName, plan, payload);
   const history = trimHistory(body.history);
 
@@ -231,7 +240,7 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
       kpis: autoKpis,
       skill: skillLabel,
       cached: false,
-      remaining_today: Math.max(0, auth.ctx.remainingToday - 1),
+      remaining_today: quota.remainingToday,
       model_tag: 'lustre-ai',
     });
   } catch (err) {

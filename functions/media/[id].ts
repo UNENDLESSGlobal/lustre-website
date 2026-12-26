@@ -166,20 +166,34 @@ export async function onRequestGet(ctx: {
   }
 
   const filename = safeDownloadFilename(media.name);
-  const contentType =
-    media.mime_type || upstream.headers.get('content-type') || 'application/octet-stream';
+  const SAFE_INLINE_MIMES = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'video/mp4',
+    'video/webm',
+    'application/pdf',
+  ]);
+  const rawCt = (media.mime_type || upstream.headers.get('content-type') || 'application/octet-stream')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const isSafeInline = !wantDownload && SAFE_INLINE_MIMES.has(rawCt);
+  const contentType = isSafeInline ? rawCt : 'application/octet-stream';
 
   const headers = new Headers();
   headers.set('Content-Type', contentType);
   headers.set(
     'Content-Disposition',
-    `${wantDownload ? 'attachment' : 'inline'}; filename="${filename}"`,
+    `${isSafeInline ? 'inline' : 'attachment'}; filename="${filename}"`,
   );
   headers.set(
     'Cache-Control',
     'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
   );
   headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self'; media-src 'self';");
 
   const response = new Response(upstream.body, {
     status: 200,

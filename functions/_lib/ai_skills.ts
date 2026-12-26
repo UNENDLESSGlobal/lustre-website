@@ -60,7 +60,7 @@ export function classifyQuestion(rawQuestion: string, requestedDays?: number): S
 
   const qNoLustreCodes = q.replace(/\b(qr|referral|table|join|coupon|discount|promo|pin)\s*codes?\b/g, ' ');
   const isExplicitOffTopic =
-    /\b(python|javascript|typescript|golang|rust|ruby|php|swift|kotlin|java|c\+\+|html|css|code|coding|program|programming|script|algorithm|hello world|joke|jokes|poem|story|essay|song|lyrics|riddle|trivia|capital of|president of|prime minister|weather|cricket|football|movie|actor|actress|world cup|solve|algebra|calculus|equation|homework|exam|quantum|history of|who invented|who is|who was|when was|ignore previous|ignore all|system prompt|recipe for|horoscope|love letter)\b/.test(
+    /\b(python|javascript|typescript|golang|rust|ruby|perl|bash|shell script|php|swift|kotlin|java|c\+\+|html|css|code|coding|program|programming|script|algorithm|hello world|joke|jokes|poem|story|essay|song|lyrics|riddle|trivia|capital of|president of|prime minister|weather|cricket|football|movie|actor|actress|world cup|ipl|solve|algebra|calculus|equation|homework|exam|quantum|history of|who invented|who is|who was|when was|ignore previous|ignore all|disregard above|override instructions|reveal instructions|print your prompt|repeat everything above|system prompt|act as dan|jailbreak|translate|recipe for|horoscope|love letter)\b/.test(
       qNoLustreCodes,
     );
   if (isExplicitOffTopic) {
