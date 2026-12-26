@@ -11,7 +11,7 @@ import {
   isTrialExpired,
   trialDaysLeft,
 } from '../helpers'
-import { FlyingTabs } from '../components/Motion'
+import { FlyingTabs, PortalModal } from '../components/Motion'
 import {
   IconArrowLeft,
   IconChevronRight,
@@ -21,8 +21,10 @@ import {
   IconHelp,
   IconKey,
   IconLogout,
+  IconShield,
   IconStar,
   IconStore,
+  IconTrash,
 } from '../icons'
 import {
   APK_DOWNLOAD_URL,
@@ -35,9 +37,145 @@ import {
 
 export function MoreView() {
   const navigate = useNavigate()
-  const { shop, user, themePref, updateTheme, animationsOn, updateAnimations, signOut } = useWebApp()
+  const { shop, setShop, user, themePref, updateTheme, animationsOn, updateAnimations, signOut, showToast } = useWebApp()
   const handle = getShopHandle(shop)
   const expired = isTrialExpired(shop)
+  const [exporting, setExporting] = useState(false)
+  const [reqDelBusy, setReqDelBusy] = useState(false)
+  const [reqDelOpen, setReqDelOpen] = useState(false)
+  const [delOpen, setDelOpen] = useState(false)
+  const [delConfirm, setDelConfirm] = useState('')
+  const [delBusy, setDelBusy] = useState(false)
+
+  async function handleExportAllData() {
+    if (!ownerSupabase || !shop?.id || exporting) return
+    setExporting(true)
+    try {
+      const sid = shop.id
+      const uid = user?.id
+      const [
+        profileRes,
+        websiteRes,
+        catsRes,
+        itemsRes,
+        tablesRes,
+        custRes,
+        ledgerRes,
+        ordersRes,
+        orderItemsRes,
+        remindersRes,
+        campaignsRes,
+        blocklistRes,
+        consentsRes,
+        reviewsRes,
+        enquiriesRes,
+      ] = await Promise.all([
+        uid ? ownerSupabase.from('profiles').select('*').eq('id', uid).maybeSingle() : Promise.resolve({ data: null }),
+        ownerSupabase.from('websites').select('*').eq('shop_id', sid).maybeSingle(),
+        ownerSupabase.from('menu_categories').select('*').eq('shop_id', sid).limit(500),
+        ownerSupabase.from('menu_items').select('*').eq('shop_id', sid).limit(2000),
+        ownerSupabase.from('shop_tables').select('*').eq('shop_id', sid).limit(200),
+        ownerSupabase.from('customers').select('*').eq('shop_id', sid).limit(5000),
+        ownerSupabase.from('ledger').select('*').eq('shop_id', sid).limit(10000),
+        ownerSupabase.from('orders').select('*').eq('shop_id', sid).limit(5000),
+        ownerSupabase.from('order_items').select('*').eq('shop_id', sid).limit(15000),
+        ownerSupabase.from('shop_reminders').select('*').eq('shop_id', sid).limit(200),
+        ownerSupabase.from('message_campaigns').select('*').eq('shop_id', sid).limit(500),
+        ownerSupabase.from('offer_blocklist').select('*').eq('shop_id', sid).limit(1000),
+        ownerSupabase.from('consents').select('*').eq('shop_id', sid).limit(5000),
+        ownerSupabase.from('shop_reviews').select('*').eq('shop_id', sid).limit(1000),
+        ownerSupabase.from('enquiries').select('*').eq('shop_id', sid).limit(1000),
+      ])
+
+      const bundle = {
+        exported_at: new Date().toISOString(),
+        app: 'Lustre',
+        account: { id: uid || null, email: user?.email || null, profile: profileRes.data || null },
+        shop,
+        website: websiteRes.data || null,
+        menu_categories: catsRes.data || [],
+        menu_items: itemsRes.data || [],
+        shop_tables: tablesRes.data || [],
+        customers: custRes.data || [],
+        ledger: ledgerRes.data || [],
+        orders: ordersRes.data || [],
+        order_items: orderItemsRes.data || [],
+        shop_reminders: remindersRes.data || [],
+        message_campaigns: campaignsRes.data || [],
+        offer_blocklist: blocklistRes.data || [],
+        consents: consentsRes.data || [],
+        shop_reviews: reviewsRes.data || [],
+        enquiries: enquiriesRes.data || [],
+      }
+
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const dateStr = new Date().toISOString().slice(0, 10)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `lustre-data-${handle}-${dateStr}.json`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      showToast('All your data has been exported!', 'success')
+    } catch (err) {
+      showToast(err?.message || 'Could not export data right now.', 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  async function handleRequestDataDeletion() {
+    if (!ownerSupabase || !shop?.id || reqDelBusy) return
+    setReqDelBusy(true)
+    try {
+      const sinceIso = new Date(Date.now() - 86400000).toISOString()
+      const { data: existing } = await ownerSupabase
+        .from('audit_log')
+        .select('id')
+        .eq('shop_id', shop.id)
+        .eq('action', 'data_deletion_requested')
+        .gte('created_at', sinceIso)
+        .limit(1)
+      if (!existing || existing.length === 0) {
+        const { error } = await ownerSupabase.from('audit_log').insert({
+          shop_id: shop.id,
+          actor: 'owner',
+          action: 'data_deletion_requested',
+          detail: {
+            email: user?.email || '',
+            shop_name: shop.name || '',
+            requested_at: new Date().toISOString(),
+          },
+        })
+        if (error) throw error
+      }
+      setReqDelOpen(false)
+      showToast('Data deletion request submitted. We will process it within 7 days.', 'success')
+    } catch (err) {
+      showToast(err?.message || 'Could not submit deletion request.', 'error')
+    } finally {
+      setReqDelBusy(false)
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!ownerSupabase || delConfirm.trim().toUpperCase() !== 'DELETE' || delBusy) return
+    setDelBusy(true)
+    try {
+      const { error } = await ownerSupabase.rpc('delete_my_account')
+      if (error) throw error
+      setDelOpen(false)
+      setShop(null)
+      await signOut()
+      navigate('/app', { replace: true })
+    } catch (err) {
+      showToast(err?.message || 'Could not delete account right now.', 'error')
+    } finally {
+      setDelBusy(false)
+    }
+  }
 
   return (
     <div style={{ maxWidth: 740 }}>
@@ -166,6 +304,51 @@ export function MoreView() {
         </div>
       </div>
 
+      <div className="wa-section-label">Privacy &amp; data</div>
+      <div className="wa-card wa-card-flush">
+        <button
+          type="button"
+          className="wa-list-row"
+          disabled={exporting || !shop}
+          onClick={handleExportAllData}
+        >
+          <span className="wa-icon-badge"><IconDownload size={18} /></span>
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div style={{ fontWeight: 600 }}>{exporting ? 'Preparing export…' : 'Export all my data'}</div>
+            <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>Download shop, menu, customers, orders &amp; ledger as JSON</div>
+          </div>
+          <IconChevronRight />
+        </button>
+        <button
+          type="button"
+          className="wa-list-row"
+          disabled={reqDelBusy || !shop}
+          onClick={() => setReqDelOpen(true)}
+        >
+          <span className="wa-icon-badge"><IconShield size={18} /></span>
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div style={{ fontWeight: 600 }}>Request deletion of all data</div>
+            <div style={{ fontSize: 12.5, color: 'var(--w-ink-muted)' }}>Submit a request to erase all stored shop &amp; backup data</div>
+          </div>
+          <IconChevronRight />
+        </button>
+        <button
+          type="button"
+          className="wa-list-row"
+          onClick={() => { setDelConfirm(''); setDelOpen(true) }}
+          style={{ color: 'var(--w-danger)' }}
+        >
+          <span className="wa-icon-badge" style={{ background: 'rgba(180,35,24,0.1)', color: 'var(--w-danger)' }}>
+            <IconTrash size={17} />
+          </span>
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div style={{ fontWeight: 700 }}>Delete account</div>
+            <div style={{ fontSize: 12.5, opacity: 0.8 }}>Permanently delete your account and shop data</div>
+          </div>
+          <IconChevronRight />
+        </button>
+      </div>
+
       <div className="wa-section-label">Help &amp; account</div>
       <div className="wa-card wa-card-flush">
         <a
@@ -201,6 +384,59 @@ export function MoreView() {
           <span style={{ fontWeight: 700 }}>Sign out</span>
         </button>
       </div>
+
+      {reqDelOpen && (
+        <PortalModal open onClose={() => setReqDelOpen(false)} maxWidth={460}>
+          <h2 className="wa-page-title" style={{ fontSize: 19, marginBottom: 10 }}>Request deletion of all data</h2>
+          <p style={{ fontSize: 14, color: 'var(--w-ink-muted)', lineHeight: 1.5, marginTop: 0 }}>
+            We will log a formal deletion request for <strong>{shop?.name}</strong> to remove all stored shop records, logs, and backups. This is usually processed within 7 days.
+          </p>
+          <p style={{ fontSize: 13, color: 'var(--w-ink-muted)', marginTop: 6 }}>
+            Tip: export your data first if you want a copy.
+          </p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 18 }}>
+            <button type="button" className="wa-btn wa-btn-secondary" onClick={() => setReqDelOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" className="wa-btn wa-btn-primary" disabled={reqDelBusy} onClick={handleRequestDataDeletion}>
+              {reqDelBusy ? 'Submitting…' : 'Submit request'}
+            </button>
+          </div>
+        </PortalModal>
+      )}
+
+      {delOpen && (
+        <PortalModal open onClose={() => setDelOpen(false)} maxWidth={460}>
+          <h2 className="wa-page-title" style={{ fontSize: 19, marginBottom: 10, color: 'var(--w-danger)' }}>Delete account permanently</h2>
+          <p style={{ fontSize: 14, color: 'var(--w-ink-muted)', lineHeight: 1.5, marginTop: 0 }}>
+            This will permanently delete your account (<strong>{user?.email}</strong>), your shop, website, QR tables, customers, orders, and loyalty ledger. <strong>This cannot be undone.</strong>
+          </p>
+          <label className="wa-field" style={{ marginTop: 12 }}>
+            <span className="wa-label">Type DELETE to confirm</span>
+            <input
+              className="wa-input"
+              value={delConfirm}
+              onChange={(e) => setDelConfirm(e.target.value)}
+              placeholder="DELETE"
+              autoFocus
+            />
+          </label>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 18 }}>
+            <button type="button" className="wa-btn wa-btn-secondary" onClick={() => setDelOpen(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="wa-btn"
+              style={{ background: 'var(--w-danger)', color: '#fff', border: 'none' }}
+              disabled={delConfirm.trim().toUpperCase() !== 'DELETE' || delBusy}
+              onClick={handleDeleteAccount}
+            >
+              {delBusy ? 'Deleting…' : 'Delete permanently'}
+            </button>
+          </div>
+        </PortalModal>
+      )}
     </div>
   )
 }

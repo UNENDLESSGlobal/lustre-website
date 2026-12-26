@@ -237,3 +237,10 @@ export const IconRefresh = ({ size = 15 }) => (
     <path d="M21 3v5h-5" />
   </svg>
 )
+
+export const IconShield = ({ size = 17 }) => (
+  <svg {...base(size)}>
+    <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+)
