@@ -1,10 +1,15 @@
 import { aiCorsHeaders, aiJsonResponse, authenticateAiRequest } from '../../_lib/ai_auth.ts';
 import { logAiUsage, runWithFallback, type AiMessage } from '../../_lib/ai_router.ts';
 import {
+  buildDeterministicCharts,
+  buildDeterministicKpis,
   buildSystemPrompt,
   classifyQuestion,
   extractCharts,
+  stripChartJson,
   tryLocalSetupAnswer,
+  type ChartSpec,
+  type KpiCard,
 } from '../../_lib/ai_skills.ts';
 import { supabaseServiceFetch, type Env } from '../../_lib/supabase.ts';
 
@@ -20,16 +25,27 @@ function trimHistory(raw: unknown): AiMessage[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((m): m is { role: string; content: string } => Boolean(m && typeof m === 'object'))
-    .slice(-4) // sliding 4-turn window to minimize token usage
+    .slice(-3) // compact 3-turn sliding window to minimize input tokens
     .map((m) => ({
       role: m.role === 'assistant' ? 'assistant' : 'user',
-      content: String(m.content || '')
-        // Strip bulky chart JSON from prior assistant turns
-        .replace(/```chart[\s\S]*?```/gi, '[chart shown]')
+      content: stripChartJson(String(m.content || ''))
         .trim()
-        .slice(0, m.role === 'assistant' ? 350 : 280),
+        .slice(0, m.role === 'assistant' ? 240 : 220),
     }))
     .filter((m) => m.content.length > 0);
+}
+
+function mergeCharts(primary: ChartSpec[], extra: ChartSpec[]): ChartSpec[] {
+  const seen = new Set<string>();
+  const out: ChartSpec[] = [];
+  for (const c of [...primary, ...extra]) {
+    const key = c.title.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(c);
+    if (out.length >= 4) break;
+  }
+  return out;
 }
 
 export async function onRequestOptions(ctx: { request: Request }): Promise<Response> {
@@ -50,7 +66,7 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
   }
 
   const shopId = String(body.shop_id || '').trim();
-  const question = String(body.question || '').trim().slice(0, 800);
+  const question = String(body.question || '').trim().slice(0, 600);
   if (!question) {
     return aiJsonResponse(ctx.request, { error: 'Please type a question.' }, 400);
   }
@@ -79,13 +95,17 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
     });
   }
 
+  const autoCharts = plan.needsDb ? buildDeterministicCharts(plan, payload) : [];
+  const autoKpis: KpiCard[] = plan.needsDb ? buildDeterministicKpis(plan, payload) : [];
+  const skillLabel = plan.extra ? `${plan.primary}+${plan.extra}` : plan.primary;
+
   // Deterministic 0-token fast-path for setup checklist status questions
   const localAnswer = tryLocalSetupAnswer(question, plan, payload);
   if (localAnswer) {
     await logAiUsage(ctx.env, {
       shopId,
       task: 'chat',
-      skill: plan.primary,
+      skill: skillLabel,
       provider: 'local_skill',
       model: 'deterministic',
       keyHash: 'none',
@@ -94,8 +114,9 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
     });
     return aiJsonResponse(ctx.request, {
       answer: localAnswer,
-      charts: extractCharts(localAnswer),
-      skill: plan.primary,
+      charts: autoCharts,
+      kpis: autoKpis,
+      skill: skillLabel,
       cached: true,
       remaining_today: auth.ctx.remainingToday,
       model_tag: 'lustre-skill',
@@ -105,11 +126,13 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
   // Cache lookup keyed by shop + skill + normalized question + data fingerprint
   const normalizedQ = question.toLowerCase().replace(/\s+/g, ' ').trim();
   const dataFingerprint = await sha256Hex(JSON.stringify(payload));
-  const cacheKey = await sha256Hex(`${shopId}|${plan.primary}|${plan.extra || ''}|${plan.days}|${normalizedQ}|${dataFingerprint}`);
+  const cacheKey = await sha256Hex(`${shopId}|${plan.primary}|${plan.extra || ''}|${plan.days}|${normalizedQ}|${dataFingerprint}|v2`);
 
   try {
     const nowIso = new Date().toISOString();
-    const cachedRes = await supabaseServiceFetch<Array<{ response_json: { answer: string; skill: string; charts?: unknown[] } }>>(
+    const cachedRes = await supabaseServiceFetch<
+      Array<{ response_json: { answer: string; skill: string; charts?: ChartSpec[]; kpis?: KpiCard[] } }>
+    >(
       ctx.env,
       `ai_response_cache?cache_key=eq.${encodeURIComponent(cacheKey)}&expires_at=gt.${encodeURIComponent(nowIso)}&select=response_json&limit=1`,
       { timeoutMs: 2000 },
@@ -119,7 +142,7 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
       await logAiUsage(ctx.env, {
         shopId,
         task: 'chat',
-        skill: plan.primary,
+        skill: skillLabel,
         provider: 'cache',
         model: 'response_cache',
         keyHash: 'none',
@@ -127,9 +150,10 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
         status: 'ok',
       });
       return aiJsonResponse(ctx.request, {
-        answer: hit.answer,
-        charts: hit.charts || extractCharts(hit.answer),
-        skill: plan.primary,
+        answer: stripChartJson(hit.answer),
+        charts: mergeCharts(autoCharts, hit.charts || extractCharts(hit.answer)),
+        kpis: hit.kpis || autoKpis,
+        skill: skillLabel,
         cached: true,
         remaining_today: auth.ctx.remainingToday,
         model_tag: 'cached',
@@ -146,15 +170,16 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
     const res = await runWithFallback(ctx.env, {
       task: plan.task,
       shopId,
-      skill: plan.extra ? `${plan.primary}+${plan.extra}` : plan.primary,
+      skill: skillLabel,
       systemPrompt,
       userPrompt: question,
       history,
-      maxTokens: plan.task === 'setup_qa' ? 500 : 950,
+      maxTokens: plan.task === 'setup_qa' ? 380 : 480,
       timeoutMs: 14000,
     });
 
-    const charts = extractCharts(res.text);
+    const charts = mergeCharts(autoCharts, extractCharts(res.text));
+    const cleanAnswer = stripChartJson(res.text);
     const ttlMinutes = plan.needsDb ? 15 : 60 * 24;
     const expiresAt = new Date(Date.now() + ttlMinutes * 60000).toISOString();
     try {
@@ -164,8 +189,8 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
         body: JSON.stringify({
           cache_key: cacheKey,
           shop_id: shopId,
-          skill: plan.primary,
-          response_json: { answer: res.text, skill: plan.primary, charts },
+          skill: skillLabel,
+          response_json: { answer: cleanAnswer, skill: skillLabel, charts, kpis: autoKpis },
           expires_at: expiresAt,
         }),
         timeoutMs: 2000,
@@ -175,9 +200,10 @@ export async function onRequestPost(ctx: { request: Request; env: Env }): Promis
     }
 
     return aiJsonResponse(ctx.request, {
-      answer: res.text,
+      answer: cleanAnswer,
       charts,
-      skill: plan.extra ? `${plan.primary}+${plan.extra}` : plan.primary,
+      kpis: autoKpis,
+      skill: skillLabel,
       cached: false,
       remaining_today: Math.max(0, auth.ctx.remainingToday - 1),
       model_tag: 'lustre-ai',

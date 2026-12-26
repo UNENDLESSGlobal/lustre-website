@@ -38,6 +38,8 @@ export default function CustomersView() {
   const [adjReason, setAdjReason] = useState('')
 
   useEffect(() => {
+    setLedger([])
+    setBdayUsed(false)
     if (!selected || !shop?.id || !ownerSupabase) return
     let active = true
     const istYear = new Date().getFullYear()
@@ -350,18 +352,21 @@ export default function CustomersView() {
             </div>
             {ledger.length === 0 ? (
               <div className="wa-empty" style={{ padding: 26 }}>No transactions yet.</div>
-            ) : (
-              ledger.map((l) => {
+            ) : (() => {
+              const reversedIds = new Set(ledger.map((r) => r.reverses_id).filter(Boolean))
+              return ledger.map((l) => {
+                const isReversed = Boolean(l.reverses_id) || reversedIds.has(l.id)
+                const pts = Number(l.points ?? 0)
                 const canUndo =
-                  !l.is_reversed &&
+                  !isReversed &&
                   !expired &&
                   Date.now() - new Date(l.created_at).getTime() < 10 * 60000
                 return (
                   <div key={l.id} className="wa-list-row wa-list-row-static">
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>
-                        {l.entry_type}
-                        {l.is_reversed && (
+                      <div style={{ fontWeight: 600, fontSize: 13.5, textTransform: 'capitalize' }}>
+                        {l.note || l.type || 'Transaction'}
+                        {isReversed && (
                           <span className="wa-badge" style={{ marginLeft: 6 }}>undone</span>
                         )}
                       </div>
@@ -372,10 +377,10 @@ export default function CustomersView() {
                     </div>
                     <strong
                       style={{
-                        color: Number(l.points_delta) >= 0 ? 'var(--w-emerald)' : 'var(--w-danger)',
+                        color: pts >= 0 ? 'var(--w-emerald)' : 'var(--w-danger)',
                       }}
                     >
-                      {Number(l.points_delta) >= 0 ? `+${l.points_delta}` : l.points_delta} pts
+                      {pts >= 0 ? `+${pts}` : pts} pts
                     </strong>
                     {canUndo && (
                       <button
@@ -390,7 +395,7 @@ export default function CustomersView() {
                   </div>
                 )
               })
-            )}
+            })()}
           </div>
         </div>
       </div>

@@ -11,11 +11,12 @@ import { IconSend, IconSparkle, IconClose, IconRefresh } from '../icons'
 const CHART_COLORS = ['#0b6b5d', '#e8b04b', '#35a992', '#d97745', '#5b7fa6', '#8a6bb3']
 
 const QUICK_PROMPTS = [
-  'Sales summary for last 30 days with a chart',
+  'Sales summary for last 30 days',
   'Top selling items & slow movers',
-  'Customer retention rate formula & breakdown',
+  'Customer retention breakdown',
+  'Loyalty points health & liability',
+  'Menu pricing & dietary audit',
   "What's left to set up?",
-  'Loyalty points liability & redemption health',
 ]
 
 function formatChartVal(v, unit) {
@@ -69,24 +70,30 @@ function AiChartBlock({ spec }) {
               {formatChartVal(total, spec.unit)}
             </text>
           </svg>
-          <div style={{ display: 'grid', gap: 5, fontSize: 12, flex: 1, minWidth: 110 }}>
-            {labels.map((lbl, idx) => (
-              <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                <span
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: 999,
-                    background: CHART_COLORS[idx % CHART_COLORS.length],
-                    flexShrink: 0,
-                  }}
-                />
-                <span style={{ flex: 1, color: 'var(--w-ink-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {lbl}
-                </span>
-                <strong style={{ color: 'var(--w-ink)' }}>{formatChartVal(data[idx], spec.unit)}</strong>
-              </div>
-            ))}
+          <div style={{ display: 'grid', gap: 6, fontSize: 12, flex: 1, minWidth: 120 }}>
+            {labels.map((lbl, idx) => {
+              const pct = Math.round((Math.max(0, data[idx]) / total) * 100)
+              return (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <span
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 999,
+                      background: CHART_COLORS[idx % CHART_COLORS.length],
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span style={{ flex: 1, color: 'var(--w-ink-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {lbl}
+                  </span>
+                  <strong style={{ color: 'var(--w-ink)' }}>{formatChartVal(data[idx], spec.unit)}</strong>
+                  <span style={{ color: 'var(--w-ink-muted)', fontSize: 10.5, minWidth: 28, textAlign: 'right' }}>
+                    {pct}%
+                  </span>
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>
@@ -108,6 +115,10 @@ function AiChartBlock({ spec }) {
       <div className="wa-ai-chart">
         <div className="wa-ai-chart-title">{spec.title || 'Trend'}</div>
         <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 132 }} aria-label={spec.title}>
+          {[0.25, 0.5, 0.75, 1].map((g) => {
+            const gy = (h - padY - g * (h - padY * 2)).toFixed(1)
+            return <line key={g} x1={padX} y1={gy} x2={w - padX} y2={gy} stroke="var(--w-border)" strokeDasharray="3 3" strokeWidth="1" />
+          })}
           <polygon points={areaPts} fill="rgba(11, 107, 93, 0.14)" />
           <polyline fill="none" stroke="var(--w-emerald)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={pts.join(' ')} />
           {data.map((v, i) => {
@@ -163,7 +174,31 @@ function AiChartBlock({ spec }) {
   )
 }
 
+function stripAnyChartJson(text) {
+  return String(text || '')
+    .replace(/```(?:chart|json)?\s*\{[\s\S]*?"labels"[\s\S]*?"series"[\s\S]*?\}\s*```/gi, '')
+    .replace(/^\s*\{"type"\s*:\s*"(?:bar|line|pie)"[\s\S]*?"series"\s*:\s*\[[\s\S]*?\]\s*\}\s*$/gim, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function AiKpiStrip({ kpis }) {
+  if (!Array.isArray(kpis) || kpis.length === 0) return null
+  return (
+    <div className="wa-ai-kpi-grid">
+      {kpis.map((k, idx) => (
+        <div key={idx} className="wa-ai-kpi">
+          <div className="wa-ai-kpi-label">{k.label}</div>
+          <div className="wa-ai-kpi-value">{k.value}</div>
+          {k.sub && <div className="wa-ai-kpi-sub">{k.sub}</div>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function AiMessageBody({ content }) {
+  const cleaned = stripAnyChartJson(content)
   return (
     <div className="wa-ai-md">
       <ReactMarkdown
@@ -173,7 +208,7 @@ function AiMessageBody({ content }) {
           code({ className, children, ...props }) {
             const lang = String(className || '').replace('language-', '')
             const raw = String(children || '').trim()
-            if (lang === 'chart') {
+            if (lang === 'chart' || (raw.includes('"labels"') && raw.includes('"series"'))) {
               try {
                 const parsed = JSON.parse(raw)
                 return <AiChartBlock spec={parsed} />
@@ -192,7 +227,7 @@ function AiMessageBody({ content }) {
           },
         }}
       >
-        {content}
+        {cleaned}
       </ReactMarkdown>
     </div>
   )
@@ -241,6 +276,8 @@ export default function AiChatbot() {
           id: `a_${Date.now()}`,
           role: 'assistant',
           content: res.answer,
+          charts: res.charts || [],
+          kpis: res.kpis || [],
           skill: res.skill,
           cached: res.cached,
         },
@@ -326,7 +363,15 @@ export default function AiChatbot() {
               <div key={m.id} className={`wa-ai-msg is-${m.role}`}>
                 {m.role === 'assistant' ? (
                   <>
+                    <AiKpiStrip kpis={m.kpis} />
                     <AiMessageBody content={m.content} />
+                    {Array.isArray(m.charts) && m.charts.length > 0 && (
+                      <div className="wa-ai-chart-stack">
+                        {m.charts.map((ch, idx) => (
+                          <AiChartBlock key={`${ch.title}_${idx}`} spec={ch} />
+                        ))}
+                      </div>
+                    )}
                     {m.skill && m.skill !== 'ready' && m.skill !== 'error' && (
                       <div className="wa-ai-meta">
                         <span className="wa-badge wa-badge-emerald" style={{ fontSize: 10, padding: '2px 7px' }}>

@@ -109,6 +109,7 @@ export async function askLustreAi(shopId, question, history = [], days = undefin
   return {
     answer: String(body.answer || ''),
     charts: Array.isArray(body.charts) ? body.charts : [],
+    kpis: Array.isArray(body.kpis) ? body.kpis : [],
     skill: String(body.skill || 'general'),
     cached: Boolean(body.cached),
     remainingToday: body.remaining_today,

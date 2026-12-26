@@ -103,7 +103,7 @@ export default function PlansView() {
   }
 
   return (
-    <div style={{ maxWidth: 1020 }}>
+    <div style={{ maxWidth: 1020, paddingBottom: 96 }}>
       <button type="button" className="wa-back-btn" style={{ marginBottom: 14 }} onClick={() => navigate('/app')}>
         <IconArrowLeft size={15} /> Back to Home
       </button>

@@ -118,18 +118,20 @@ export function WebAppProvider({ children }) {
         .limit(1000),
       ownerSupabase
         .from('ledger')
-        .select('customer_id, points_delta, amount_inr, entry_type, created_at, is_reversed')
+        .select('id, customer_id, points, amount_inr, type, created_at, reverses_id')
         .eq('shop_id', shopId)
-        .eq('is_reversed', false)
         .order('created_at', { ascending: false })
         .limit(3000),
     ])
     const rows = custRes.data || []
+    const ledgerRows = ledgerRes.data || []
+    const reversedIds = new Set(ledgerRows.map((r) => r.reverses_id).filter(Boolean))
     const stats = new Map()
-    for (const l of ledgerRes.data || []) {
+    for (const l of ledgerRows) {
+      if (l.reverses_id || reversedIds.has(l.id)) continue
       const cur = stats.get(l.customer_id) || { points: 0, visits: 0, spend: 0, lastVisit: null }
-      cur.points += Number(l.points_delta || 0)
-      if (l.entry_type === 'visit' || l.entry_type === 'order_paid') {
+      cur.points += Number(l.points || 0)
+      if (l.type === 'visit' || l.type === 'order_paid') {
         cur.visits += 1
         cur.spend += Number(l.amount_inr || 0)
         if (!cur.lastVisit || l.created_at > cur.lastVisit) cur.lastVisit = l.created_at

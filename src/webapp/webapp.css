@@ -1338,12 +1338,60 @@
 .wa-ai-pre-wrap { margin: 8px 0; }
 .wa-ai-pre-wrap pre { margin: 0; overflow-x: auto; }
 
+.wa-ai-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wa-ai-kpi {
+  background: var(--w-surface);
+  border: 1px solid var(--w-border);
+  border-radius: 14px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+.wa-ai-kpi-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--w-ink-muted);
+}
+
+.wa-ai-kpi-value {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--w-emerald);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wa-ai-kpi-sub {
+  font-size: 10.5px;
+  color: var(--w-ink-muted);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wa-ai-chart-stack {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .wa-ai-chart {
   background: var(--w-surface);
   border: 1px solid var(--w-border);
   border-radius: 18px;
   padding: 12px 14px;
-  margin: 8px 0;
+  margin: 0;
 }
 
 .wa-ai-chart-title {

@@ -56,12 +56,12 @@ export function VisitView() {
         ledgerId: data?.id,
         customerName: selected.name,
         amount: Math.trunc(netBill),
-        points: Number(data?.points_delta ?? estPts),
+        points: Number(data?.points ?? data?.points_delta ?? estPts),
         at: Date.now(),
       })
       setBill('')
       setDiscount('')
-      showToast(`Visit saved · +${data?.points_delta ?? estPts} pts`, 'success')
+      showToast(`Visit saved · +${data?.points ?? data?.points_delta ?? estPts} pts`, 'success')
     } catch (err) {
       showToast(err?.message || 'Could not save visit.', 'error')
     } finally {
