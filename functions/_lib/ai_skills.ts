@@ -86,7 +86,18 @@ export function classifyQuestion(rawQuestion: string, requestedDays?: number): S
   const isMenu =
     /\b(menu|price|pricing|veg|non.?veg|egg|sold out|unavailable|missing pts|audit)\b/.test(q);
 
-  if ((isSetupHowTo || isSetupCheck) && !isSales && !isItems && !isCustomers && !isLoyalty && !isOps) {
+  const isExplicitHowTo = /\b(how to|how do i|how can i|where is|where do i|edit my|rename my|change my|set up|setup|configure|guide|tutorial)\b/.test(q);
+  const wantsStats = /\b(revenue|sales|count|how many|stats|report|summary|chart|graph|total|average|aov|trend|busy|peak|rush|slow|top selling|best selling|liability|retention)\b/.test(q);
+
+  if (isSetupCheck && !isSales && !isItems && !isCustomers && !isLoyalty && !isOps) {
+    return {
+      primary: 'setup_status',
+      days,
+      task: 'setup_qa',
+      needsDb: true,
+    };
+  }
+  if ((isExplicitHowTo || isSetupHowTo) && !wantsStats) {
     return {
       primary: isSetupCheck ? 'setup_status' : 'general_help',
       days,
