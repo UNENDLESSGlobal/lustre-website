@@ -282,3 +282,134 @@ writeRoute(
     </div>`,
   ),
 )
+
+// 6. Products hub (/products) & detail pages (/products/:id)
+const PRODUCTS = [
+  { id: 'instagram', name: 'Instagram QR Stand', price: '199', desc: '6 mm precision-cut sunboard Instagram QR stand linked directly to your shop profile or handle.' },
+  { id: 'whatsapp', name: 'WhatsApp QR Stand', price: '199', desc: '6 mm precision-cut sunboard WhatsApp QR stand so guests message or order in one scan.' },
+  { id: 'google-reviews', name: 'Google Reviews QR Stand', price: '199', desc: '6 mm precision-cut sunboard Google Reviews QR stand to collect more verified customer ratings.' },
+  { id: 'customised', name: 'Customised QR Stand', price: '199', desc: '6 mm precision-cut sunboard custom QR stand linked directly to your connectlustre.pages.dev/@username storefront or loyalty page.' },
+]
+
+writeRoute(
+  '/products',
+  injectRoot(
+    replaceMeta(baseHtml, {
+      title: 'QR Stands for Restaurants & Cafés — Lustre Hardware (₹199)',
+      description: 'Durable 6 mm sunboard QR stands for Instagram, WhatsApp, Google Reviews, and custom Lustre storefronts starting at ₹199.',
+      canonical: `${SITE_ORIGIN}/products`,
+      keywords: 'QR stand restaurant India, sunboard QR stand, Instagram QR stand, Google review QR stand, Lustre products',
+      extraSchema: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Lustre QR Stands',
+        url: `${SITE_ORIGIN}/products`,
+        hasPart: PRODUCTS.map((p) => ({
+          '@type': 'Product',
+          name: p.name,
+          description: p.desc,
+          url: `${SITE_ORIGIN}/products/${p.id}`,
+          offers: { '@type': 'Offer', price: p.price, priceCurrency: 'INR' },
+        })),
+      },
+    }),
+    `<div style="background:#080c12;color:#fff;font-family:Onest,Inter,system-ui,sans-serif;min-height:100vh">
+      ${navLinks}
+      <main style="max-width:860px;margin:0 auto;padding:48px 24px;line-height:1.7">
+        <h1>6 mm Sunboard QR Stands</h1>
+        <p style="color:#cfd6e3">Pair your Lustre website, WhatsApp order desk, or Loyalty card with durable counter QR stands starting at ₹199.</p>
+        <ul>
+          ${PRODUCTS.map((p) => `<li><a href="/products/${p.id}" style="color:#fff"><strong>${esc(p.name)}</strong></a> — ₹${p.price} · ${esc(p.desc)}</li>`).join('\n          ')}
+        </ul>
+      </main>
+      ${footerHtml}
+    </div>`,
+  ),
+)
+
+for (const p of PRODUCTS) {
+  const canonical = `${SITE_ORIGIN}/products/${p.id}`
+  writeRoute(
+    `/products/${p.id}`,
+    injectRoot(
+      replaceMeta(baseHtml, {
+        title: `${p.name} (₹${p.price}) — Lustre Counter Hardware`,
+        description: p.desc,
+        canonical,
+        keywords: `${p.name}, Lustre QR stand, counter QR stand India, restaurant QR stand`,
+        extraSchema: {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: p.name,
+          description: p.desc,
+          brand: { '@type': 'Brand', name: 'Lustre' },
+          url: canonical,
+          offers: {
+            '@type': 'Offer',
+            price: p.price,
+            priceCurrency: 'INR',
+            availability: 'https://schema.org/InStock',
+            url: canonical,
+          },
+        },
+      }),
+      `<div style="background:#080c12;color:#fff;font-family:Onest,Inter,system-ui,sans-serif;min-height:100vh">
+        ${navLinks}
+        <main style="max-width:740px;margin:0 auto;padding:48px 24px;line-height:1.7">
+          <p><a href="/products" style="color:#99a0b0">← All QR Stands</a></p>
+          <h1>${esc(p.name)}</h1>
+          <p style="color:#cfd6e3">${esc(p.desc)}</p>
+          <p><strong>Price:</strong> ₹${p.price}</p>
+          <p><a href="mailto:connectlustre@gmail.com?subject=${encodeURIComponent(`Order inquiry: ${p.name}`)}" style="color:#fff">Order via email (connectlustre@gmail.com)</a></p>
+        </main>
+        ${footerHtml}
+      </div>`,
+    ),
+  )
+}
+
+// 7. Legal pages (/privacy and /terms) — dedicated canonical & summary before LegalPage.jsx hydrates
+writeRoute(
+  '/privacy',
+  injectRoot(
+    replaceMeta(baseHtml, {
+      title: 'Privacy Policy — Lustre (UNENDLESS Global)',
+      description: 'Read how Lustre (connectlustre.pages.dev) handles shop data, customer records, AI processing, Google Drive backup (drive.file), cookies, and data deletion rights.',
+      canonical: `${SITE_ORIGIN}/privacy`,
+      keywords: 'Lustre privacy policy, UNENDLESS Global privacy, connectlustre privacy',
+    }),
+    `<div style="background:#080c12;color:#fff;font-family:Onest,Inter,system-ui,sans-serif;min-height:100vh">
+      ${navLinks}
+      <main style="max-width:780px;margin:0 auto;padding:48px 24px;line-height:1.7">
+        <h1>Privacy Policy — Lustre</h1>
+        <p style="color:#cfd6e3">This page presents the official Privacy Policy for Lustre (https://connectlustre.pages.dev), operated by UNENDLESS Global and created by Swarnadeep Mukherjee. Enable JavaScript to view the complete multilingual policy, or contact <a href="mailto:connectlustre@gmail.com" style="color:#fff">connectlustre@gmail.com</a>.</p>
+        <ul>
+          <li>Optional Google Drive backup uses restricted <code>drive.file</code> scope with no OAuth tokens stored on Lustre servers.</li>
+          <li>AI Business Insights uses aggregated, anonymized metrics without customer names, phone numbers, or birthdays.</li>
+          <li>Self-serve JSON data export, deletion request, and permanent account deletion are available on both Android and web.</li>
+        </ul>
+      </main>
+      ${footerHtml}
+    </div>`,
+  ),
+)
+
+writeRoute(
+  '/terms',
+  injectRoot(
+    replaceMeta(baseHtml, {
+      title: 'Terms & Conditions — Lustre (UNENDLESS Global)',
+      description: 'Official Terms & Conditions and Data Processing Terms for Lustre (connectlustre.pages.dev) Android app (dev.uselustre.lustre) and web dashboard.',
+      canonical: `${SITE_ORIGIN}/terms`,
+      keywords: 'Lustre terms and conditions, UNENDLESS Global terms, connectlustre terms',
+    }),
+    `<div style="background:#080c12;color:#fff;font-family:Onest,Inter,system-ui,sans-serif;min-height:100vh">
+      ${navLinks}
+      <main style="max-width:780px;margin:0 auto;padding:48px 24px;line-height:1.7">
+        <h1>Terms &amp; Conditions — Lustre</h1>
+        <p style="color:#cfd6e3">This page presents the official Terms &amp; Conditions and Data Processing Terms for Lustre (https://connectlustre.pages.dev), operated by UNENDLESS Global. Enable JavaScript to view the complete multilingual document, or contact <a href="mailto:connectlustre@gmail.com" style="color:#fff">connectlustre@gmail.com</a>.</p>
+      </main>
+      ${footerHtml}
+    </div>`,
+  ),
+)

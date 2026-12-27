@@ -23,6 +23,36 @@ Disallow: /api/
 Disallow: /app
 Disallow: /admin
 
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /app
+Disallow: /admin
+
 User-agent: *
 Allow: /
 Disallow: /api/

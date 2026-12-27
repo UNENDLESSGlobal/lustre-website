@@ -28,6 +28,8 @@ Built by **[Swarnadeep Mukherjee](https://www.linkedin.com/in/swarnadeepmukherje
 - [How to Set Up Permanent Table QR Codes & Print-Ready A4 Table Tents](https://connectlustre.pages.dev/guides/permanent-table-qr-codes-a4-table-tents)
 - [Digitize Any Printed Menu in Seconds with Lustre AI Menu Photo Scan](https://connectlustre.pages.dev/guides/ai-menu-photo-scanner-english-hindi-bengali)
 - [How Birthday Offer Verification Stops Discount Scams at Local Cafés](https://connectlustre.pages.dev/guides/birthday-offer-verification-prevent-discount-scams)
+- [Zero-Commission QR Menus & WhatsApp Ordering vs. Food Delivery Apps](https://connectlustre.pages.dev/guides/lustre-vs-commission-food-delivery-apps)
+- [How to Get Lustre on Android (Google Play Beta) and Desktop Web](https://connectlustre.pages.dev/guides/how-to-install-lustre-android-web-app)
 
 ## Legal
 - [Privacy Policy](https://connectlustre.pages.dev/privacy)

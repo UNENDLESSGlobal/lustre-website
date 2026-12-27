@@ -228,6 +228,112 @@ export const GUIDES = [
       },
     ],
   },
+  {
+    slug: 'lustre-vs-commission-food-delivery-apps',
+    title: 'Zero-Commission QR Menus & WhatsApp Ordering vs. Food Delivery Apps',
+    seoTitle: 'Lustre vs Commission Apps — Keep 100% of Your Restaurant Orders',
+    description:
+      'Compare fixed-price Lustre QR menus and WhatsApp ordering (₹0 commission per order) against high-commission food aggregator apps for Indian cafés and restaurants.',
+    category: 'Business Growth',
+    readTime: '3 min read',
+    publishedAt: '2026-12-27',
+    updatedAt: '2026-12-27',
+    keywords: [
+      'zero commission ordering system India',
+      'restaurant QR menu vs aggregator apps',
+      'WhatsApp ordering vs commission',
+      'Lustre pricing',
+      'direct restaurant ordering',
+    ],
+    summary:
+      'Why independent cafés and restaurants pair direct QR ordering on Lustre with flat pricing to keep margins and customer relationships.',
+    sections: [
+      {
+        heading: 'Commission fees eat into every dine-in and repeat order',
+        paragraphs: [
+          'When regular customers already know your café or sit right inside your restaurant, paying a percentage fee on every bill quickly cuts into thin food margins. Worse, many aggregator platforms hide customer contact details, making it harder to reward loyal guests or send festival offers.',
+        ],
+      },
+      {
+        heading: 'How Lustre keeps orders and customer relationships direct',
+        bullets: [
+          'Zero per-order commission: Keep 100% of every WhatsApp order — pay only a flat plan after the 30-day free trial (₹499/month or ₹4,999/year).',
+          'Server-calculated totals: Every cart total is verified in INR and saved in your Lustre Orders tab before opening WhatsApp.',
+          'Direct customer loyalty: Guests earn points on every confirmed paid visit and view balances anytime via your Rewards QR.',
+          'Your own brand link: Share connectlustre.pages.dev/@yourshop on Google Maps, Instagram bio, and table tents.',
+        ],
+      },
+      {
+        heading: 'Simple math for a typical neighbourhood café',
+        paragraphs: [
+          'Even at 15 direct orders per day averaging ₹350, monthly direct order volume reaches ₹1,57,500. Keeping those repeat orders direct on Lustre instead of paying aggregator commissions preserves tens of thousands of rupees every month while turning first-time diners into repeat regulars.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Does Lustre charge a commission per WhatsApp order?',
+        a: 'No. Lustre charges 0% commission on orders. After your 30-day free trial, plans are a flat ₹499 for 30 days or ₹4,999 for 365 days.',
+      },
+      {
+        q: 'Can I still use food delivery apps for new customer discovery?',
+        a: 'Yes. Many cafés keep aggregators for discovery while moving dine-in tables, takeaways, and repeat customers onto their Lustre QR menu and loyalty program.',
+      },
+    ],
+  },
+  {
+    slug: 'how-to-install-lustre-android-web-app',
+    title: 'How to Get Lustre on Android (Google Play Beta) and Desktop Web',
+    seoTitle: 'How to Install Lustre App on Android & Web — Official Setup Guide',
+    description:
+      'Step-by-step guide to accessing Lustre on any desktop or mobile browser at connectlustre.pages.dev/app or installing the official Android app (dev.uselustre.lustre) via Google Play.',
+    category: 'Getting Started',
+    readTime: '3 min read',
+    publishedAt: '2026-12-27',
+    updatedAt: '2026-12-27',
+    keywords: [
+      'install Lustre app',
+      'Lustre Google Play beta',
+      'dev.uselustre.lustre',
+      'Lustre web dashboard',
+      'connectlustre.pages.dev/app',
+    ],
+    summary:
+      'Run your shop from Android or any web browser, finish 3-step onboarding with AI menu scanning, and publish your QR menu in minutes.',
+    sections: [
+      {
+        heading: 'Option 1: Open the Lustre Web App instantly',
+        paragraphs: [
+          'Visit https://connectlustre.pages.dev/app from any laptop, tablet, or phone browser — no installation required. Your desktop sidebar adapts automatically into a mobile bottom navigation bar on smaller screens.',
+        ],
+      },
+      {
+        heading: 'Option 2: Install Lustre on Android (Google Play)',
+        bullets: [
+          'Open the Google Play beta opt-in page: https://play.google.com/apps/testing/dev.uselustre.lustre',
+          'Tap "Become a tester" using your Google account enrolled in closed testing.',
+          'Install Lustre (package dev.uselustre.lustre, Android 6.0+) directly from Google Play.',
+          'Sign in with Google or email to sync your shops across both Android and web.',
+        ],
+      },
+      {
+        heading: 'Quick 3-step onboarding for new shops',
+        paragraphs: [
+          'After signing in, Lustre guides you through three quick steps: (1) enter your shop details and WhatsApp number, (2) snap photos of your printed menu for instant AI extraction (or skip with "Do it later"), and (3) set custom loyalty rules (% of bill or points per visit) with a live reward calculator.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Do my shops sync between the Android app and the web dashboard?',
+        a: 'Yes. Sign in with the same account on Android and connectlustre.pages.dev/app — all menus, orders, customers, loyalty points, and QR tables sync automatically.',
+      },
+      {
+        q: 'What is the official Android package ID for Lustre?',
+        a: 'The official Android package ID is dev.uselustre.lustre, published by UNENDLESS Global.',
+      },
+    ],
+  },
 ]
 
 export function getGuideBySlug(slug) {

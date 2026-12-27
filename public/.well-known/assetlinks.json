@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.uselustre.lustre",
+      "sha256_cert_fingerprints": [
+        "22:EA:5B:11:53:87:9C:E6:EC:05:ED:52:EC:AD:DD:68:FF:22:27:14:49:04:64:88:E5:F2:8F:0A:B6:1E:23:3F",
+        "F2:65:F6:2E:D8:8C:45:0C:15:2C:3A:2C:BE:E1:D2:E2:0F:64:0B:D4:1C:D5:19:27:39:38:6F:FC:2B:61:DE:76"
+      ]
+    }
+  }
+]
