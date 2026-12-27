@@ -151,14 +151,62 @@ export function renderRestaurantSimpleWebsite(opts: {
 
   const safeShopName = escapeHtml(shop.name);
   const initialLetter = escapeHtml((shop.name.trim()[0] ?? 'L').toUpperCase());
+  const canonicalUrl = `${opts.baseUrl.replace(/\/+$/, '')}/${encodeURIComponent(handle)}`;
+  const metaDesc = about
+    ? about.slice(0, 155)
+    : `${shop.name} — view the live menu, order on WhatsApp, and check rewards on Lustre.`;
+  const ogImage = heroPhotoUrl || logoUrl || `${opts.baseUrl.replace(/\/+$/, '')}/images/hero-atmosphere.jpg`;
+  const shopJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: shop.name,
+    url: canonicalUrl,
+    description: metaDesc,
+    ...(logoUrl || heroPhotoUrl ? { image: heroPhotoUrl || logoUrl } : {}),
+    ...(phone ? { telephone: phone } : {}),
+    ...(address
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: address,
+            ...(shop.city ? { addressLocality: shop.city } : {}),
+            ...(shop.pincode ? { postalCode: shop.pincode } : {}),
+            addressCountry: 'IN',
+          },
+        }
+      : {}),
+    hasMenu: `${opts.baseUrl.replace(/\/+$/, '')}${menuUrl}`,
+    isPartOf: {
+      '@type': 'WebSite',
+      name: 'Lustre',
+      url: 'https://connectlustre.pages.dev/',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'UNENDLESS Global',
+      url: 'https://unendless.pages.dev',
+    },
+  }).replace(/</g, '\\u003c');
 
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <title>${safeShopName}</title>
-${about ? `<meta name="description" content="${escapeHtml(about.slice(0, 155))}">` : ''}
+<meta name="description" content="${escapeHtml(metaDesc)}">
+<link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lustre">
+<meta property="og:title" content="${safeShopName}">
+<meta property="og:description" content="${escapeHtml(metaDesc)}">
+<meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+<meta property="og:image" content="${escapeHtml(ogImage)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${safeShopName}">
+<meta name="twitter:description" content="${escapeHtml(metaDesc)}">
+<script type="application/ld+json">${shopJsonLd}</script>
 <style>
 :root{--cream:#FFF8F1;--white:#FFFFFF;--ink:#1C1B1A;--muted:#665F58;--line:#ECE3D8;--accent:${escapeHtml(accent)};--dark:#1B1918;--dark-soft:#282523;--radius:16px;--pill:9999px;--shadow:0 10px 28px rgba(28,27,26,0.06)}
 *{box-sizing:border-box}
