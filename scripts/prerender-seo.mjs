@@ -45,10 +45,17 @@ function injectRoot(html, innerHtml) {
 }
 
 function writeRoute(routePath, html) {
-  const targetDir = routePath === '/' ? distDir : path.join(distDir, routePath.replace(/^\/+/, ''))
-  fs.mkdirSync(targetDir, { recursive: true })
-  fs.writeFileSync(path.join(targetDir, 'index.html'), html, 'utf8')
-  console.log(`prerendered: ${routePath}`)
+  if (routePath === '/') {
+    fs.writeFileSync(path.join(distDir, 'index.html'), html, 'utf8')
+    console.log(`prerendered: / -> dist/index.html`)
+    return
+  }
+  // Cloudflare Pages serves dist/<route>.html at /<route> with HTTP 200 (no 308 trailing-slash redirect).
+  const rel = routePath.replace(/^\/+|\/+$/g, '')
+  const outFile = path.join(distDir, `${rel}.html`)
+  fs.mkdirSync(path.dirname(outFile), { recursive: true })
+  fs.writeFileSync(outFile, html, 'utf8')
+  console.log(`prerendered: ${routePath} -> dist/${rel}.html`)
 }
 
 const navLinks = `
