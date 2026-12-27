@@ -55,6 +55,9 @@ export default function LandingFooter() {
             <h4 className="l-footer-heading">Links</h4>
             <ul className="l-footer-links">
               <li>
+                <Link to="/guides">Guides</Link>
+              </li>
+              <li>
                 <Link to="/download">Download app</Link>
               </li>
               <li>

@@ -34,6 +34,12 @@
 - **Yearly Plan:** ₹4,999 for 365 days
 
 ## Legal & Documentation
+- Guides Hub: https://connectlustre.pages.dev/guides
+- What Is Lustre? (Official Guide): https://connectlustre.pages.dev/guides/what-is-lustre-qr-menu-whatsapp-ordering-loyalty
+- Permanent Table QR Codes & A4/A5 Table Tents: https://connectlustre.pages.dev/guides/permanent-table-qr-codes-a4-table-tents
+- AI Menu Photo Scanner (English, Hindi & Bengali): https://connectlustre.pages.dev/guides/ai-menu-photo-scanner-english-hindi-bengali
+- Birthday Offer Verification & Anti-Scam Discounts: https://connectlustre.pages.dev/guides/birthday-offer-verification-prevent-discount-scams
+- Google Play Store (Closed Testing Beta): https://play.google.com/apps/testing/dev.uselustre.lustre
 - Privacy Policy: https://connectlustre.pages.dev/privacy
 - Terms & Conditions (incl. Data Processing Terms): https://connectlustre.pages.dev/terms
 - Products: https://connectlustre.pages.dev/products

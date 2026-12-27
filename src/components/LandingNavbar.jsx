@@ -90,6 +90,9 @@ export default function LandingNavbar() {
             <a href={sectionHref('how-it-works')} className="l-nav-link">
               How it works
             </a>
+            <Link to="/guides" className="l-nav-link">
+              Guides
+            </Link>
             <a href={sectionHref('contact')} className="l-nav-link">
               Contact
             </a>
@@ -127,6 +130,9 @@ export default function LandingNavbar() {
         <a href={sectionHref('how-it-works')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
           How it works
         </a>
+        <Link to="/guides" className="l-nav-link" onClick={() => setDrawerOpen(false)}>
+          Guides
+        </Link>
         <a href={sectionHref('contact')} className="l-nav-link" onClick={() => setDrawerOpen(false)}>
           Contact
         </a>

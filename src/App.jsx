@@ -10,6 +10,8 @@ const Download = lazy(() => import('./pages/Download'))
 const Products = lazy(() => import('./pages/Products'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Support = lazy(() => import('./pages/Support'))
+const Guides = lazy(() => import('./pages/Guides'))
+const GuideDetail = lazy(() => import('./pages/GuideDetail'))
 const ShopPage = lazy(() => import('./pages/ShopPage'))
 const LegalPage = lazy(() => import('./pages/LegalPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
@@ -25,6 +27,8 @@ export default function App() {
           <Route path="/products" element={<Products />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/support" element={<Support />} />
+          <Route path="/guides" element={<Guides />} />
+          <Route path="/guides/:slug" element={<GuideDetail />} />
           <Route path="/privacy" element={<LegalPage doc="privacy" />} />
           <Route path="/terms" element={<LegalPage doc="terms" />} />
           <Route path="/app/*" element={<WebApp />} />

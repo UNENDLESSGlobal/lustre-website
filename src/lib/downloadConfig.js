@@ -10,11 +10,13 @@ export const APK_DOWNLOAD_URL =
   'https://drive.google.com/file/d/110LIpdu3ACTtrVB3YAjnPaEL7ngK2Lom/view?usp=sharing';
 
 export const LUSTRE_RELEASE = {
-  version: '1.6.1',
-  buildNumber: 13,
+  version: '1.7.1',
+  buildNumber: 16,
   packageId: 'dev.uselustre.lustre',
   minAndroid: 'Android 6.0+ (API 23)',
 };
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=dev.uselustre.lustre';
+export const PLAY_TESTING_URL = 'https://play.google.com/apps/testing/dev.uselustre.lustre';
 
 export const LUSTRE_CONTACT_WHATSAPP = '+91 98315 41520';
 export const LUSTRE_CONTACT_WHATSAPP_URL = 'https://wa.me/919831541520';

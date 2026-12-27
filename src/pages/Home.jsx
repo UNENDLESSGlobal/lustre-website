@@ -8,6 +8,7 @@ import {
   LUSTRE_CONTACT_WHATSAPP,
   LUSTRE_CONTACT_WHATSAPP_URL,
 } from '../lib/downloadConfig'
+import { GUIDES } from '../data/guidesData'
 import '../styles/landing.css'
 
 const WORKING_FEATURES = [
@@ -149,7 +150,42 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 4. CONTACT */}
+        {/* 4. GUIDES */}
+        <section id="guides" className="l-section" style={{ paddingTop: 24 }}>
+          <div className="l-container">
+            <div className="l-section-head" style={{ marginBottom: 32 }}>
+              <span className="l-eyebrow">
+                <span className="l-eyebrow-plus">+</span> Guides
+              </span>
+              <h2 className="l-h2">
+                Learn how Lustre works.
+              </h2>
+            </div>
+
+            <div className="l-features-grid">
+              {GUIDES.map((guide) => (
+                <Link
+                  key={guide.slug}
+                  to={`/guides/${guide.slug}`}
+                  className="l-feature-cell"
+                  style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+                >
+                  <span style={{ fontSize: 12, color: '#99a0b0', display: 'block', marginBottom: 6 }}>
+                    {guide.category} · {guide.readTime}
+                  </span>
+                  <h3 className="l-card-title" style={{ fontSize: 17 }}>
+                    {guide.title}
+                  </h3>
+                  <p className="l-card-body" style={{ fontSize: 14 }}>
+                    {guide.summary}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. CONTACT */}
         <section id="contact" className="l-section" style={{ paddingTop: 24 }}>
           <div className="l-container">
             <div className="l-section-head" style={{ marginBottom: 36 }}>

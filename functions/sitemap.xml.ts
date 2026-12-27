@@ -16,6 +16,11 @@ export async function onRequestGet(ctx: {
   const staticPages: Array<[string, string, string]> = [
     ['/', 'weekly', '1.0'],
     ['/download', 'weekly', '0.9'],
+    ['/guides', 'weekly', '0.9'],
+    ['/guides/what-is-lustre-qr-menu-whatsapp-ordering-loyalty', 'monthly', '0.85'],
+    ['/guides/permanent-table-qr-codes-a4-table-tents', 'monthly', '0.8'],
+    ['/guides/ai-menu-photo-scanner-english-hindi-bengali', 'monthly', '0.8'],
+    ['/guides/birthday-offer-verification-prevent-discount-scams', 'monthly', '0.8'],
     ['/products', 'weekly', '0.8'],
     ['/support', 'monthly', '0.7'],
     ['/privacy', 'monthly', '0.6'],
