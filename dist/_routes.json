@@ -25,6 +25,7 @@
     "/favicon.ico",
     "/llms.txt",
     "/site.webmanifest",
+    "/.well-known/*",
     "/googlee658be14549c1578.html"
   ]
 }

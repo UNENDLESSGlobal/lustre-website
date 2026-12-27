@@ -39,6 +39,8 @@
 - Permanent Table QR Codes & A4/A5 Table Tents: https://connectlustre.pages.dev/guides/permanent-table-qr-codes-a4-table-tents
 - AI Menu Photo Scanner (English, Hindi & Bengali): https://connectlustre.pages.dev/guides/ai-menu-photo-scanner-english-hindi-bengali
 - Birthday Offer Verification & Anti-Scam Discounts: https://connectlustre.pages.dev/guides/birthday-offer-verification-prevent-discount-scams
+- Zero-Commission QR Menus vs. Food Delivery Apps: https://connectlustre.pages.dev/guides/lustre-vs-commission-food-delivery-apps
+- How to Get Lustre on Android & Web: https://connectlustre.pages.dev/guides/how-to-install-lustre-android-web-app
 - Google Play Store (Closed Testing Beta): https://play.google.com/apps/testing/dev.uselustre.lustre
 - Privacy Policy: https://connectlustre.pages.dev/privacy
 - Terms & Conditions (incl. Data Processing Terms): https://connectlustre.pages.dev/terms
