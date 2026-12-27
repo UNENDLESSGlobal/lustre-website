@@ -47,3 +47,8 @@
 - Products: https://connectlustre.pages.dev/products
 - Support: https://connectlustre.pages.dev/support
 - Sitemap: https://connectlustre.pages.dev/sitemap.xml
+
+## Published Articles & Verified Profiles
+- DEV Community: https://dev.to/unendless/how-i-built-lustre-zero-commission-qr-menus-whatsapp-ordering-ai-menu-scanning-for-local-cafes-2jnm
+- Hashnode Publication (UNENDLESS): https://unendless.hashnode.dev/
+- Peerlist Profile & Product (UNENDLESS Global): https://peerlist.io/unendless

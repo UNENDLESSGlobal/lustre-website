@@ -34,3 +34,8 @@ Built by **[Swarnadeep Mukherjee](https://www.linkedin.com/in/swarnadeepmukherje
 ## Legal
 - [Privacy Policy](https://connectlustre.pages.dev/privacy)
 - [Terms & Conditions](https://connectlustre.pages.dev/terms)
+
+## Published Articles & Profiles
+- [DEV Community — How I Built Lustre](https://dev.to/unendless/how-i-built-lustre-zero-commission-qr-menus-whatsapp-ordering-ai-menu-scanning-for-local-cafes-2jnm)
+- [Hashnode — UNENDLESS Publication](https://unendless.hashnode.dev/)
+- [Peerlist — UNENDLESS Global & Lustre](https://peerlist.io/unendless)
